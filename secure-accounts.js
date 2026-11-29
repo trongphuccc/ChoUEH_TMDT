@@ -4,6 +4,7 @@
 //   node secure-accounts.js --apply --admin <email|MSSV>     -> keep ONE admin (that account), demote every other
 //                                                              admin, give every weak-password account a random
 //                                                              password nobody knows (signs them out everywhere)
+//   node secure-accounts.js --apply                          -> same, but leaves NO admin (until your account exists)
 //   add --delete <email|MSSV|userId> (repeatable)            -> also delete that account, its listings and photos
 //
 // Reads MONGODB_URI and CLOUDINARY_* from .env, like the other scripts. Prints no password.
@@ -46,10 +47,6 @@ const publicIdOf = (url) => {
     console.error('Thiếu MONGODB_URI (đặt trong .env).');
     process.exit(1);
   }
-  if (apply && !adminKey) {
-    console.error('Cần --admin <email hoặc MSSV> của tài khoản sẽ là admin DUY NHẤT (tài khoản của bạn, mật khẩu mạnh).');
-    process.exit(1);
-  }
   await mongoose.connect(process.env.MONGODB_URI);
 
   const users = await User.find().select('+password').sort({ createdAt: 1 });
@@ -76,14 +73,15 @@ const publicIdOf = (url) => {
     return mongoose.disconnect();
   }
 
-  const keeper = await findUser(adminKey);
-  if (!keeper) throw new Error(`Không tìm thấy tài khoản ${adminKey}. Hãy đăng ký tài khoản của bạn trên web trước.`);
-  if (weak.some((u) => u._id.equals(keeper._id))) throw new Error(`${keeper.email} đang dùng mật khẩu yếu: đổi mật khẩu mạnh trước khi đặt làm admin.`);
+  // Without --admin nobody stays admin (used when the owner's own account does not exist yet).
+  const keeper = adminKey ? await findUser(adminKey) : null;
+  if (adminKey && !keeper) throw new Error(`Không tìm thấy tài khoản ${adminKey}. Hãy đăng ký tài khoản của bạn trên web trước.`);
+  if (keeper && weak.some((u) => u._id.equals(keeper._id))) throw new Error(`${keeper.email} đang dùng mật khẩu yếu: đổi mật khẩu mạnh trước khi đặt làm admin.`);
 
   for (const key of deleteKeys) {
     const u = await findUser(key);
     if (!u) { console.log(`  không tìm thấy ${key} để xoá`); continue; }
-    if (u._id.equals(keeper._id)) throw new Error('Không xoá tài khoản admin được giữ lại.');
+    if (keeper && u._id.equals(keeper._id)) throw new Error('Không xoá tài khoản admin được giữ lại.');
     const listings = await Product.find({ seller: u._id }).select('images').lean();
     for (const id of listings.flatMap((p) => p.images || []).filter((x) => String(x).includes('cloudinary.com')).map(publicIdOf).filter(Boolean)) {
       await cloudinary.uploader.destroy(id).catch((e) => console.log('  không xoá được ảnh', id, e.message));
@@ -94,9 +92,11 @@ const publicIdOf = (url) => {
     console.log(`  đã xoá ${label(u)} và ${listings.length} tin của tài khoản này`);
   }
 
-  if (keeper.role !== 'admin') await User.updateOne({ _id: keeper._id }, { $set: { role: 'admin' } });
-  const demoted = await User.updateMany({ role: 'admin', _id: { $ne: keeper._id } }, { $set: { role: 'user' } });
-  console.log(`\nAdmin duy nhất: ${keeper.email}. Đã hạ quyền ${demoted.modifiedCount} admin khác.`);
+  if (keeper && keeper.role !== 'admin') await User.updateOne({ _id: keeper._id }, { $set: { role: 'admin' } });
+  const demoted = await User.updateMany({ role: 'admin', ...(keeper && { _id: { $ne: keeper._id } }) }, { $set: { role: 'user' } });
+  console.log(keeper
+    ? `\nAdmin duy nhất: ${keeper.email}. Đã hạ quyền ${demoted.modifiedCount} admin khác.`
+    : `\nĐã hạ quyền ${demoted.modifiedCount} admin. Hiện KHÔNG còn admin nào; đăng ký tài khoản của bạn rồi chạy lại với --admin <email|MSSV>.`);
 
   for (const u of weak) {
     if (deleteKeys.length && !(await User.exists({ _id: u._id }))) continue;

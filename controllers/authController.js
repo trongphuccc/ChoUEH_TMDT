@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { sendMail, mailConfigured, isLive } = require('../utils/mailer');
+const { checkPassword } = require('../utils/passwordPolicy');
 
 const UEH_EMAIL_REGEX = /(@student\.ueh\.edu\.vn|@ueh\.edu\.vn)$/i;
 const UEH_STUDENT_ID_REGEX = /^31\d{9}$/;
@@ -60,6 +61,11 @@ exports.register = async (req, res) => {
         success: false,
         message: 'Email phải là email UEH (@student.ueh.edu.vn)'
       });
+    }
+
+    const weakPassword = checkPassword(password, { email: normalizedEmail, studentId: normalizedStudentId });
+    if (weakPassword) {
+      return res.status(400).json({ success: false, message: weakPassword });
     }
 
     if (!UEH_STUDENT_ID_REGEX.test(normalizedStudentId)) {
@@ -264,16 +270,16 @@ exports.resetPassword = async (req, res) => {
     if (!token || typeof token !== 'string') {
       return res.status(400).json({ success: false, message: 'Link đặt lại mật khẩu không hợp lệ' });
     }
-    if (typeof password !== 'string' || password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Mật khẩu phải có ít nhất 6 ký tự' });
-    }
-
     const user = await User.findOne({
       passwordResetToken: hashToken(token),
       passwordResetExpires: { $gt: new Date() }
     });
     if (!user) {
       return res.status(400).json({ success: false, message: 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu link mới.' });
+    }
+    const weakPassword = checkPassword(password, { email: user.email, studentId: user.studentId });
+    if (weakPassword) {
+      return res.status(400).json({ success: false, message: weakPassword });
     }
 
     user.password = password;

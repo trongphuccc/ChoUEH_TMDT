@@ -49,7 +49,7 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: [true, 'Vui lòng nhập mật khẩu'],
-    minlength: [6, 'Mật khẩu ít nhất 6 ký tự'],
+    minlength: [8, 'Mật khẩu ít nhất 8 ký tự'],
     select: false
   },
   avatar: {

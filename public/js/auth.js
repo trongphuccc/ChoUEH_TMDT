@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       e.preventDefault();
       const password = document.getElementById('reset-password').value;
       const confirm = document.getElementById('reset-confirm').value;
-      if (password.length < 6) return fail('Mật khẩu phải có ít nhất 6 ký tự');
+      if (password.length < 8) return fail('Mật khẩu phải có ít nhất 8 ký tự');
       if (password !== confirm) return fail('Mật khẩu xác nhận không khớp');
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Đang lưu...';
@@ -172,8 +172,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      if (password.length < 6) {
-        errorDiv.textContent = 'Mật khẩu phải có ít nhất 6 ký tự';
+      if (password.length < 8) {
+        errorDiv.textContent = 'Mật khẩu phải có ít nhất 8 ký tự';
         errorDiv.classList.remove('hidden');
         return;
       }

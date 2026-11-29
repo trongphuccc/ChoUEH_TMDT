@@ -17,7 +17,7 @@ const Product = require('./models/Product');
 const Message = require('./models/Message');
 
 // Passwords that were published (123456 in seed.js / README) or that anyone would try first.
-const WEAK = ['123456', '12345678', '123456789', '1234567890', '111111', '000000', 'password', 'password1', 'abc123', 'qwerty', '123123', 'admin123', 'ueh123', 'choueh'];
+const WEAK = require('./utils/passwordPolicy').COMMON;
 const DAY = 24 * 3600 * 1000;
 
 cloudinary.config({

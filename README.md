@@ -103,10 +103,12 @@ Hẹn nhận đồ ngay tại cơ sở A, B, N, thư viện hoặc căn tin.
 - Tôn trọng `prefers-reduced-motion`: tắt mọi hiệu ứng khi máy bật giảm chuyển động.
 
 ### Tài khoản và bảo mật
-- 🔐 Đăng ký / đăng nhập bằng email UEH hoặc MSSV, JWT trong cookie `httpOnly` + `sameSite=strict`.
+- 🔐 Đăng ký / đăng nhập bằng email UEH hoặc MSSV, JWT trong cookie `httpOnly` + `sameSite=strict` (`secure` khi chạy production).
+- 🔒 **Quy tắc mật khẩu**: tối thiểu 8 ký tự; từ chối mật khẩu phổ biến (`123456`, `admin123`, `password`…) và mật khẩu chứa MSSV hoặc tên email.
 - 🔑 **Quên mật khẩu**: link đặt lại một lần, hết hạn sau 30 phút. Chỉ lưu mã băm SHA-256 của token. Không tiết lộ email có tồn tại hay không. Đổi mật khẩu xong thì mọi phiên đăng nhập cũ bị đăng xuất.
 - 🛡️ Ẩn email / MSSV / số điện thoại khỏi API công khai, escape regex trong tìm kiếm, Helmet, CORS, giới hạn tần suất cho đăng nhập, đăng ký, đặt lại mật khẩu và API.
 - 🛠️ **Admin**: thống kê, quản lý người dùng, tin đăng, ảnh và báo cáo vi phạm.
+- 🚨 **`secure-accounts.js`**: rà tài khoản admin, tài khoản mới và tài khoản mật khẩu yếu; giữ đúng một admin, khoá các tài khoản yếu, xoá tài khoản xấu (xem mục Bảo mật khi triển khai).
 
 ---
 
@@ -143,6 +145,7 @@ ChoUEH_TMDT/
 ├── utils/
 │   ├── escapeRegex.js   # Escape ký tự đặc biệt trong tìm kiếm
 │   ├── mailer.js        # Gửi email qua Brevo HTTP API
+│   ├── passwordPolicy.js # Quy tắc mật khẩu (độ dài, danh sách mật khẩu phổ biến)
 │   └── userPrivacy.js   # Ẩn email / MSSV / SĐT khỏi API công khai
 ├── views/
 │   ├── partials/        # head, navbar, footer, auth-panel
@@ -159,8 +162,9 @@ ChoUEH_TMDT/
 │   └── images/          # mascot Zeen; hero/ chứa ảnh khuôn viên UEH (slideshow)
 ├── docs/screenshots/    # Ảnh dùng trong README
 ├── test/                # node:test
-├── seed.js              # Dữ liệu mẫu (XOÁ dữ liệu cũ)
+├── seed.js              # Dữ liệu demo cho database trên máy (XOÁ dữ liệu cũ, từ chối database từ xa)
 ├── seed-samples.js      # Thêm / gỡ 31 tin mẫu (ảnh lên Cloudinary), không đụng dữ liệu thật
+├── secure-accounts.js   # Rà và khoá tài khoản: một admin duy nhất, khoá mật khẩu yếu, xoá tài khoản xấu
 ├── fix-sold-status.js   # Ẩn các tin đã bán / đã cọc nhưng vẫn đang hiện
 ├── patch-products.js    # Bổ sung ngữ cảnh UEH cho tin cũ
 └── server.js
@@ -278,14 +282,17 @@ npm test         # chạy kiểm thử
 
 Khi chạy trên máy mà chưa cấu hình Brevo, link đặt lại mật khẩu được in ra log của server thay vì gửi email.
 
-**Tài khoản mẫu:** `npm run seed` chỉ chạy trên database ở máy (`mongodb://localhost...`), xoá sạch dữ liệu cũ rồi tạo 5 tài khoản demo với **một mật khẩu ngẫu nhiên in ra ở cuối lần chạy**. Không ghi mật khẩu tài khoản nào vào repo, README hay mã nguồn.
+**Tài khoản mẫu:** `npm run seed` chỉ chạy với database trên máy (`mongodb://localhost...` hoặc `127.0.0.1`). Nó **xoá sạch** dữ liệu cũ rồi tạo 5 tài khoản demo dùng chung **một mật khẩu ngẫu nhiên, in ra ở cuối lần chạy** (đặt `SEED_PASSWORD`, ít nhất 8 ký tự, nếu muốn tự chọn):
 
----|---|
+| Vai trò | Email |
+|---|---|
 | Admin | `an.nguyen@student.ueh.edu.vn` |
 | User | `bao.tran@student.ueh.edu.vn` |
 | User | `chau.le@student.ueh.edu.vn` |
 | User | `duy.pham@student.ueh.edu.vn` |
 | User | `ha.vo@student.ueh.edu.vn` |
+
+> Không ghi mật khẩu tài khoản nào vào repo, README hay mã nguồn. Trên production, `seed-samples.js` chỉ tạo 4 tài khoản người bán (Bảo, Châu, Duy, Hà) với mật khẩu ngẫu nhiên không ai biết, nên không ai đăng nhập được vào chúng.
 
 ---
 
@@ -305,7 +312,7 @@ Khi chạy trên máy mà chưa cấu hình Brevo, link đặt lại mật khẩ
 | Biến | Bắt buộc | Mô tả |
 |---|:---:|---|
 | `MONGODB_URI` | ✅ | Connection string MongoDB Atlas |
-| `JWT_SECRET` | ✅ | Chuỗi bí mật ký JWT |
+| `JWT_SECRET` | ✅ | Chuỗi bí mật ký JWT. Phải là chuỗi **ngẫu nhiên** dài (nút *Generate* trên Render, hoặc lệnh ở mục Bảo mật), không dùng cụm từ có nghĩa |
 | `CLOUDINARY_CLOUD_NAME` | ✅ | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | ✅ | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | ✅ | Cloudinary API secret |
@@ -316,8 +323,30 @@ Khi chạy trên máy mà chưa cấu hình Brevo, link đặt lại mật khẩ
 | `APP_URL` | | Địa chỉ web dùng trong link email. Trên Render tự lấy `RENDER_EXTERNAL_URL` |
 | `ALLOWED_ORIGINS` | | Danh sách origin cho CORS, cách nhau bởi dấu phẩy |
 | `JWT_EXPIRE` | | Thời hạn đăng nhập (mặc định `30d`) |
-| `NODE_ENV` | | `production` khi deploy |
+| `NODE_ENV` | ✅ | `production` khi deploy (cookie chỉ gửi qua HTTPS, lỗi không lộ chi tiết) |
 | `PORT` | | Cổng server (mặc định `3000`) |
+
+---
+
+## 🔒 Bảo mật khi triển khai
+
+Bản production từng bị xoá sạch dữ liệu vì một tài khoản admin dùng mật khẩu đã bị công khai. Danh sách kiểm tra:
+
+1. **Không bao giờ** đưa mật khẩu, `MONGODB_URI`, khoá API hay file `.env` lên repo, README, ảnh chụp màn hình hay tin nhắn. `.env` đã nằm trong `.gitignore`.
+2. `JWT_SECRET` là chuỗi ngẫu nhiên. Tạo một chuỗi mới:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+   ```
+   Đổi `JWT_SECRET` sẽ đăng xuất mọi người (dùng khi nghi bị lộ phiên đăng nhập).
+3. Chỉ giữ **một admin** là tài khoản của bạn, với mật khẩu mạnh không dùng lại ở nơi khác:
+   ```bash
+   node secure-accounts.js                                   # báo cáo: admin, tài khoản mới, mật khẩu yếu
+   node secure-accounts.js --apply --admin <email-hoặc-MSSV> # giữ 1 admin, khoá mọi tài khoản mật khẩu yếu
+   node secure-accounts.js --apply --delete <email|MSSV|id>  # xoá tài khoản xấu cùng tin và ảnh của nó
+   ```
+4. **Không chạy `seed.js` trên production**: nó xoá toàn bộ người dùng và tin đăng (script tự từ chối nếu `MONGODB_URI` không phải database trên máy).
+5. Nếu nghi bị lộ khoá: đổi mật khẩu user trong MongoDB Atlas, tạo lại Cloudinary API secret và Groq key, rồi cập nhật Render và `.env`.
+6. MongoDB Atlas gói M0 miễn phí **không có bản sao lưu tự động**. Nên định kỳ xuất dữ liệu (`mongodump`) hoặc dùng gói có backup nếu dữ liệu quan trọng.
 
 ---
 
@@ -328,6 +357,7 @@ Khi chạy trên máy mà chưa cấu hình Brevo, link đặt lại mật khẩ
 | `npm start` / `npm run dev` | Chạy server |
 | `npm test` | Chạy kiểm thử (`node --test`) |
 | `npm run seed` | Tạo dữ liệu mẫu trên database ở máy (**xoá toàn bộ dữ liệu cũ**, từ chối chạy với database từ xa) |
+| `npm run secure` | Báo cáo tài khoản (admin, tài khoản mới, mật khẩu yếu); xem mục Bảo mật để khoá |
 | `npm run fix-sold-status` | Liệt kê tin đã bán / đã cọc nhưng vẫn đang hiện; thêm `-- --apply` để sửa |
 | `npm run patch-products` | Bổ sung ngữ cảnh UEH cho tin cũ |
 | `npm run samples` | Liệt kê 31 tin mẫu (25 tin bán, 6 tin "Đang cần") sẽ thêm. `-- --apply` tải ảnh lên Cloudinary (`cho-ueh-marketplace/samples`) rồi thêm tin; `-- --remove --apply` gỡ toàn bộ tin mẫu và ảnh của chúng. Cần `MONGODB_URI` và các biến `CLOUDINARY_*` |

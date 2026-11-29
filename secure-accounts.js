@@ -98,11 +98,13 @@ const publicIdOf = (url) => {
     ? `\nAdmin duy nhất: ${keeper.email}. Đã hạ quyền ${demoted.modifiedCount} admin khác.`
     : `\nĐã hạ quyền ${demoted.modifiedCount} admin. Hiện KHÔNG còn admin nào; đăng ký tài khoản của bạn rồi chạy lại với --admin <email|MSSV>.`);
 
+  let reset = 0;
   for (const u of weak) {
     if (deleteKeys.length && !(await User.exists({ _id: u._id }))) continue;
+    reset++;
     u.password = crypto.randomBytes(24).toString('base64url'); // nobody knows it; pre-save hashes it and
     await u.save({ validateBeforeSave: false });                // sets passwordChangedAt, which signs the account out
   }
-  console.log(`Đã đặt mật khẩu ngẫu nhiên (không ai biết) cho ${weak.length} tài khoản mật khẩu yếu; các phiên đăng nhập của chúng đã bị huỷ.`);
+  console.log(`Đã đặt mật khẩu ngẫu nhiên (không ai biết) cho ${reset} tài khoản mật khẩu yếu; các phiên đăng nhập của chúng đã bị huỷ.`);
   await mongoose.disconnect();
 })().catch((e) => { console.error('LỖI:', e.message); process.exit(1); });

@@ -271,17 +271,16 @@ git clone https://github.com/trongphuccc/ChoUEH_TMDT.git
 cd ChoUEH_TMDT
 npm install
 # tạo file .env theo bảng biến môi trường bên dưới (tối thiểu MONGODB_URI, JWT_SECRET)
-npm run seed     # tạo dữ liệu mẫu, XOÁ dữ liệu cũ
+npm run seed     # chỉ với MONGODB_URI trên máy: XOÁ dữ liệu cũ, tạo tài khoản demo
 npm start        # http://localhost:3000
 npm test         # chạy kiểm thử
 ```
 
 Khi chạy trên máy mà chưa cấu hình Brevo, link đặt lại mật khẩu được in ra log của server thay vì gửi email.
 
-**Tài khoản mẫu** (sau khi chạy `npm run seed`, mật khẩu `123456`):
+**Tài khoản mẫu:** `npm run seed` chỉ chạy trên database ở máy (`mongodb://localhost...`), xoá sạch dữ liệu cũ rồi tạo 5 tài khoản demo với **một mật khẩu ngẫu nhiên in ra ở cuối lần chạy**. Không ghi mật khẩu tài khoản nào vào repo, README hay mã nguồn.
 
-| Vai trò | Email |
-|---|---|
+---|---|
 | Admin | `an.nguyen@student.ueh.edu.vn` |
 | User | `bao.tran@student.ueh.edu.vn` |
 | User | `chau.le@student.ueh.edu.vn` |
@@ -328,7 +327,7 @@ Khi chạy trên máy mà chưa cấu hình Brevo, link đặt lại mật khẩ
 |---|---|
 | `npm start` / `npm run dev` | Chạy server |
 | `npm test` | Chạy kiểm thử (`node --test`) |
-| `npm run seed` | Tạo dữ liệu mẫu (**xoá toàn bộ dữ liệu cũ**) |
+| `npm run seed` | Tạo dữ liệu mẫu trên database ở máy (**xoá toàn bộ dữ liệu cũ**, từ chối chạy với database từ xa) |
 | `npm run fix-sold-status` | Liệt kê tin đã bán / đã cọc nhưng vẫn đang hiện; thêm `-- --apply` để sửa |
 | `npm run patch-products` | Bổ sung ngữ cảnh UEH cho tin cũ |
 | `npm run samples` | Liệt kê 31 tin mẫu (25 tin bán, 6 tin "Đang cần") sẽ thêm. `-- --apply` tải ảnh lên Cloudinary (`cho-ueh-marketplace/samples`) rồi thêm tin; `-- --remove --apply` gỡ toàn bộ tin mẫu và ảnh của chúng. Cần `MONGODB_URI` và các biến `CLOUDINARY_*` |

@@ -1,11 +1,24 @@
+// Local demo data. WIPES every user and listing first, so it refuses to touch a remote database
+// unless you pass --wipe-remote. Demo accounts get one random password, printed once at the end
+// (set SEED_PASSWORD to choose it, for example in a local test harness). Never commit it.
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 require('dotenv').config();
 const User = require('./models/User');
 const Product = require('./models/Product');
 
+const uri = process.env.MONGODB_URI || '';
+const isLocal = /^mongodb:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//.test(uri);
+if (!isLocal && !process.argv.includes('--wipe-remote')) {
+  console.error('seed.js XOÁ TOÀN BỘ người dùng và tin đăng. MONGODB_URI không phải database trên máy nên đã dừng.');
+  console.error('Nếu thật sự muốn xoá sạch database này, chạy lại với --wipe-remote.');
+  process.exit(1);
+}
+const demoPassword = process.env.SEED_PASSWORD || crypto.randomBytes(12).toString('base64url');
+
 const seedDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(uri);
     console.log('✅ Connected to MongoDB');
 
     // Clear existing data
@@ -22,7 +35,7 @@ const seedDB = async () => {
         phone: '0901234567',
         department: 'Khoa Công nghệ thông tin kinh doanh',
         year: 'Khóa 49',
-        password: '123456',
+        password: demoPassword,
         role: 'admin'
       },
       {
@@ -32,7 +45,7 @@ const seedDB = async () => {
         phone: '0912345678',
         department: 'Khoa Kinh tế',
         year: 'Khóa 48',
-        password: '123456'
+        password: demoPassword
       },
       {
         name: 'Lê Minh Châu',
@@ -41,7 +54,7 @@ const seedDB = async () => {
         phone: '0923456789',
         department: 'Khoa Tài chính',
         year: 'Khóa 49',
-        password: '123456'
+        password: demoPassword
       },
       {
         name: 'Phạm Hoàng Duy',
@@ -50,7 +63,7 @@ const seedDB = async () => {
         phone: '0934567890',
         department: 'Khoa Quản trị kinh doanh',
         year: 'Khóa 48',
-        password: '123456'
+        password: demoPassword
       },
       {
         name: 'Võ Thanh Hà',
@@ -59,7 +72,7 @@ const seedDB = async () => {
         phone: '0945678901',
         department: 'Khoa Kế toán',
         year: 'Khóa 49',
-        password: '123456'
+        password: demoPassword
       }
     ]);
     console.log(`👥 Created ${users.length} users`);
@@ -360,7 +373,7 @@ const seedDB = async () => {
 
     console.log('\n🎉 Seed completed successfully!');
     console.log('---');
-    console.log('Demo accounts (password: 123456):');
+    console.log(`Demo accounts (password for this run only: ${demoPassword}):`);
     users.forEach(u => console.log(`  📧 ${u.email} | MSSV: ${u.studentId} | Role: ${u.role || 'user'}`));
     console.log(`\n📊 Total: ${users.length} users, ${products.length} products`);
     console.log(`   Sách & TL: ${products.filter(p => p.category === 'sach').length}`);

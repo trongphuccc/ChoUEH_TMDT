@@ -43,6 +43,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (facultyFilter) facultyFilter.value = currentFilters.faculty;
   }
 
+  const placeSelect = document.getElementById('place-filter');
+  const slotBoxes = [...document.querySelectorAll('input[name="time-slot-filter"]')];
+  currentFilters.place = urlParams.get('place') || '';
+  placeSelect.value = currentFilters.place;
+  currentFilters.slots = (urlParams.get('slots') || '').split(',').filter(Boolean);
+  slotBoxes.forEach((box) => { box.checked = currentFilters.slots.includes(box.value); });
+  ['condition', 'minPrice', 'maxPrice'].forEach((key) => { if (urlParams.get(key)) currentFilters[key] = urlParams.get(key); });
+  if (currentFilters.minPrice) document.getElementById('min-price').value = currentFilters.minPrice;
+  if (currentFilters.maxPrice) document.getElementById('max-price').value = currentFilters.maxPrice;
+  currentPage = Math.max(1, Number(urlParams.get('page')) || 1);
+
   // === Filter chips rendering ===
   function renderFilterChips() {
     const container = document.getElementById('active-filters');
@@ -54,6 +65,11 @@ document.addEventListener('DOMContentLoaded', () => {
       'xe': 'Xe & Phương tiện', 'khac': 'Khác'
     };
     const chips = [];
+    if (currentFilters.search)
+      chips.push({ label: `“${currentFilters.search}”`, reset: () => { currentFilters.search = ''; const el = document.getElementById('search-input'); if (el) el.value = ''; } });
+    if (currentFilters.place)
+      chips.push({ label: `Hẹn ở ${currentFilters.place}`, reset: () => { currentFilters.place = ''; placeSelect.value = ''; } });
+    currentFilters.slots.forEach((slot) => chips.push({ label: slot, reset: () => { currentFilters.slots = currentFilters.slots.filter((x) => x !== slot); slotBoxes.forEach((b) => { if (b.value === slot) b.checked = false; }); } }));
     if (currentFilters.listingType && currentFilters.listingType !== 'sell')
       chips.push({ label: 'Đang cần', reset: () => { currentFilters.listingType = 'sell'; syncListingTypeUI(); } });
     if (currentFilters.category)
@@ -81,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.removeFilter = function (index) {
     if (!window._filterChips?.[index]) return;
     window._filterChips[index].reset();
+    currentPage = 1;
     renderFilterChips();
     loadProducts();
   };
@@ -108,7 +125,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  let ticket = 0; // only the latest request may paint the grid
   async function loadProducts() {
+    const mine = ++ticket;
     grid.innerHTML = Array(6).fill('<div class="skeleton aspect-square"></div>').join('');
 
     const params = new URLSearchParams();
@@ -124,10 +143,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentFilters.sort) params.set('sort', currentFilters.sort);
     if (currentFilters.courseCode) params.set('courseCode', currentFilters.courseCode);
     if (currentFilters.faculty) params.set('faculty', currentFilters.faculty);
+    if (currentFilters.place) params.set('place', currentFilters.place);
+    if (currentFilters.slots.length) params.set('slots', currentFilters.slots.join(','));
+
+    // The address bar mirrors the filters, so the list can be shared and Back returns to the same view.
+    const shown = new URLSearchParams(params);
+    shown.delete('limit');
+    if (currentPage === 1) shown.delete('page');
+    if (shown.get('listingType') === 'sell') shown.delete('listingType');
+    history.replaceState(null, '', shown.size ? `?${shown}` : location.pathname);
 
     try {
       const res = await fetch(`/api/products?${params.toString()}`);
       const data = await res.json();
+      if (mine !== ticket) return;
       const isWanted = currentFilters.listingType === 'wanted';
 
       if (data.success && data.data.length > 0) {
@@ -150,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
         paginationEl.innerHTML = '';
       }
     } catch (error) {
+      if (mine !== ticket) return;
       grid.innerHTML = '<p class="col-span-full text-center text-red-500 py-8">Lỗi kết nối server</p>';
     }
   }
@@ -194,6 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentFilters.search = event.target.value.trim();
         currentPage = 1;
         loadProducts();
+        renderFilterChips();
       }, 400);
     });
   }
@@ -238,24 +269,26 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const applyBtn = document.getElementById('apply-filters');
-  if (applyBtn) {
-    applyBtn.addEventListener('click', () => {
-      const minPrice = document.getElementById('min-price');
-      const maxPrice = document.getElementById('max-price');
-      const courseCodeFilter = document.getElementById('course-code-filter');
-      const facultyFilter = document.getElementById('faculty-filter');
-
-      if (minPrice) currentFilters.minPrice = minPrice.value;
-      if (maxPrice) currentFilters.maxPrice = maxPrice.value;
-      if (courseCodeFilter) currentFilters.courseCode = courseCodeFilter.value.trim().toUpperCase();
-      if (facultyFilter) currentFilters.faculty = facultyFilter.value;
-
-      currentPage = 1;
-      loadProducts();
-      renderFilterChips();
-    });
-  }
+  // Every filter applies as soon as it changes; there is no separate "apply" step.
+  const refresh = () => { currentPage = 1; loadProducts(); renderFilterChips(); };
+  const onChange = (id, apply) => document.getElementById(id)?.addEventListener('change', (e) => { apply(e.target.value.trim()); refresh(); });
+  onChange('min-price', (v) => { currentFilters.minPrice = v; });
+  onChange('max-price', (v) => { currentFilters.maxPrice = v; });
+  onChange('course-code-filter', (v) => { currentFilters.courseCode = v.toUpperCase(); });
+  onChange('faculty-filter', (v) => { currentFilters.faculty = v; });
+  onChange('place-filter', (v) => { currentFilters.place = v; });
+  slotBoxes.forEach((box) => box.addEventListener('change', () => {
+    currentFilters.slots = slotBoxes.filter((b) => b.checked).map((b) => b.value);
+    refresh();
+  }));
+  document.getElementById('clear-filters').addEventListener('click', () => {
+    currentFilters = { listingType: currentFilters.listingType, slots: [], place: '' };
+    document.querySelectorAll('#filters input[type="text"], #filters input[type="number"], #filters select, #search-input').forEach((el) => { el.value = ''; });
+    slotBoxes.forEach((b) => { b.checked = false; });
+    document.querySelector('input[name="category"][value=""]').checked = true;
+    setActiveConditionButton('');
+    refresh();
+  });
 
   syncListingTypeUI();
   setActiveConditionButton(currentFilters.condition || '');

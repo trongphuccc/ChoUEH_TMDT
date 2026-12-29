@@ -54,6 +54,10 @@
             <span class="text-sm text-on-surface-variant">Thời trang</span>
           </label>
           <label class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white transition-colors">
+            <input type="radio" name="category" value="xe" class="rounded border-outline-variant text-primary focus:ring-primary"/>
+            <span class="text-sm text-on-surface-variant">Xe & Phương tiện</span>
+          </label>
+          <label class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white transition-colors">
             <input type="radio" name="category" value="khac" class="rounded border-outline-variant text-primary focus:ring-primary"/>
             <span class="text-sm text-on-surface-variant">Khác</span>
           </label>
@@ -104,11 +108,12 @@
       </section>
 
       <section>
-        <h3 class="filter-title">Loại bài đăng</h3>
-        <div class="flex gap-2">
-          <button type="button" id="tab-sell" class="flex-1 px-3 py-2 rounded-full bg-primary text-white text-xs font-bold transition-all">Đang bán</button>
-          <button type="button" id="tab-wanted" class="flex-1 px-3 py-2 rounded-full bg-surface-container text-on-surface-variant text-xs font-bold transition-all">Đang cần</button>
-        </div>
+        <h3 class="filter-title"><label for="place-filter">Nơi hẹn giao</label></h3>
+        <select id="place-filter" class="w-full text-sm p-2.5">
+          <option value="">Tất cả nơi hẹn</option>
+          <option>Cơ sở A</option><option>Cơ sở B</option><option>Cơ sở N</option>
+          <option>Thư viện</option><option>Căn tin</option><option>Sảnh chính</option>
+        </select>
       </section>
 
       <section>
@@ -133,7 +138,7 @@
         </div>
       </section>
 
-      <button id="apply-filters" class="btn btn--primary w-full">Áp dụng bộ lọc</button>
+      <button type="button" id="clear-filters" class="btn btn--ghost w-full">Xoá bộ lọc</button>
     </aside>
     </details>
 

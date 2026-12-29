@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const conditionGroup = document.getElementById('condition-group');
   const imageHelperText = document.getElementById('image-helper-text');
   let selectedFiles = [];
+  let onPhotosChanged = () => {};
 
   function getListingType() {
     return document.querySelector('input[name="listingType"]:checked')?.value || 'sell';
@@ -59,6 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <button type="button" onclick="removeImage(${index})" class="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity">×</button>
       </div>
     `).join('');
+    onPhotosChanged();
   }
 
   window.removeImage = function removeImage(index) {
@@ -76,6 +78,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (presetInput) presetInput.checked = true;
 
   syncListingTypeUI();
+
+  // Live preview: the card on the right is the one buyers will see in the list, plus a short readiness check.
+  const stand = document.getElementById('stand');
+  const val = (id) => document.getElementById(id).value.trim();
+  let settle = 0;
+  function paintPreview() {
+    const wanted = getListingType() === 'wanted';
+    document.getElementById('pv-title').textContent = val('ad-title') || 'Tên món của bạn';
+    document.getElementById('pv-price').textContent = wanted
+      ? window.AppUtils.formatBudgetRange(val('ad-budget-min'), val('ad-budget-max'))
+      : (val('ad-price') ? window.AppUtils.formatPrice(val('ad-price')) : 'Giá bán');
+    document.getElementById('pv-cond').textContent = wanted ? 'Đang cần' : (form.elements.condition.value === 'new' ? 'Còn mới' : 'Đã dùng');
+    const points = [...form.querySelectorAll('input[name="ad-meeting-point"]:checked')].map((i) => i.value);
+    const slots = form.querySelectorAll('input[name="ad-preferred-time-slot"]:checked').length;
+    document.getElementById('pv-place').textContent = window.AppUtils.shortPlace({ meetingPoints: points, location: val('ad-location') });
+    const photo = document.getElementById('pv-photo');
+    const file = selectedFiles[0];
+    if (photo.dataset.name !== (file ? file.name + file.lastModified : 'none')) {
+      photo.dataset.name = file ? file.name + file.lastModified : 'none';
+      if (photo.src.startsWith('blob:')) URL.revokeObjectURL(photo.src);
+      photo.hidden = !file;
+      document.getElementById('pv-none').hidden = Boolean(file);
+      if (file) photo.src = URL.createObjectURL(file);
+    }
+    const ok = { photo: Boolean(file) || wanted, desc: val('ad-description').length >= 40, place: points.length > 0 && slots > 0 };
+    document.querySelectorAll('#pv-checks li').forEach((li) => li.classList.toggle('is-ok', ok[li.dataset.check]));
+  }
+  const livePreview = () => {
+    paintPreview();
+    stand.classList.add('is-typing');
+    clearTimeout(settle);
+    settle = setTimeout(() => stand.classList.remove('is-typing'), 1200);
+  };
+  form.addEventListener('input', livePreview);
+  form.addEventListener('change', livePreview);
+  onPhotosChanged = paintPreview;
+  paintPreview();
 
   // Character counter for description
   const descriptionTextarea = document.getElementById('ad-description');

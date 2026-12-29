@@ -1,28 +1,6 @@
 // Homepage: mount the scroll engine, then wire the finder, the latest grid and the "school day" timetable.
 ScrollCraft.mount(document.body);
 
-// Hero depth: on a mouse, the photo layers lean a little toward the pointer (CSS reads --mx / --my).
-(function heroTilt() {
-  const scene = document.querySelector('.hero__scene');
-  if (!scene || !matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const hero = scene.closest('.hero');
-  let frame = 0;
-  hero.addEventListener('pointermove', (e) => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const r = scene.getBoundingClientRect();
-      const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
-      const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
-      scene.style.setProperty('--mx', x.toFixed(3));
-      scene.style.setProperty('--my', y.toFixed(3));
-    });
-  });
-  hero.addEventListener('pointerleave', () => {
-    scene.style.setProperty('--mx', 0);
-    scene.style.setProperty('--my', 0);
-  });
-})();
-
 // Navbar search stays hidden until the finder's own search box scrolls out of view: one search box on screen at a time.
 (function navSearch() {
   const own = document.querySelector('[data-home-search]');
@@ -129,73 +107,192 @@ ScrollCraft.mount(document.body);
   }).observe(act);
 })();
 
-// Hero slideshow: cross-fades campus photos every few seconds and keeps the photo credit in step.
-// Pauses on hover / keyboard focus, while the tab is hidden, and when the visitor presses pause.
-// With reduced motion it never advances on its own; the dots still work.
-(function heroSlides() {
-  const root = document.querySelector('[data-slides]');
-  if (!root) return;
-  const slides = [...root.querySelectorAll('.hero__slide')];
-  const dots = [...root.querySelectorAll('[data-go]')];
-  const caption = root.querySelector('[data-slide-caption]');
-  const author = document.querySelector('[data-credit-author]');
-  const link = document.querySelector('[data-credit-link]');
-  const pauseBtn = root.querySelector('[data-pause]');
-  const scene = root.closest('.hero__scene');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DELAY = 5000;
-  let current = 0;
-  let timer = 0;
-  let paused = still;
-  let hovering = false;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOUSE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Runs start() while the element is on screen and the tab is visible, stop() otherwise.
+function whileVisible(el, start, stop) {
+  let seen = false;
+  const sync = () => (seen && !document.hidden ? start() : stop());
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }, { threshold: 0.15 }).observe(el);
+  document.addEventListener('visibilitychange', sync);
+}
 
-  const show = (i) => {
-    current = (i + slides.length) % slides.length;
-    slides.forEach((img, k) => {
-      const on = k === current;
-      img.classList.toggle('is-on', on);
-      img.toggleAttribute('aria-hidden', !on);
-    });
-    dots.forEach((d, k) => d.setAttribute('aria-current', String(k === current)));
-    const s = slides[current].dataset;
-    caption.textContent = s.caption;
-    author.textContent = s.author;
-    link.textContent = s.license;
-    link.href = s.url;
-    // warm the next photo so the fade never shows an empty frame
-    const next = slides[(current + 1) % slides.length];
-    if (next.loading === 'lazy') next.loading = 'eager';
+// Hero ring: eight campus photos stand in a circle around Zeen. It turns one photo every 4.5 s, can be dragged,
+// and stops for hover, keyboard focus, the pause button, hidden tabs and reduced motion.
+(function heroRing() {
+  const scene = document.querySelector('[data-ring]');
+  if (!scene) return;
+  const stage = scene.querySelector('[data-ring-stage]');
+  const tilt = scene.querySelector('[data-ring-tilt]');
+  const spin = scene.querySelector('[data-ring-spin]');
+  const cards = [...spin.children];
+  const shades = cards.map((c) => c.querySelector('.ring__shade'));
+  const author = scene.querySelector('[data-credit-author]');
+  const link = scene.querySelector('[data-credit-link]');
+  const pauseBtn = scene.querySelector('[data-ring-pause]');
+  const STEP = 360 / cards.length;
+  let angle = STILL ? 0 : -150; // one entrance turn on load
+  let target = 0;
+  let raf = 0;
+  let last = 0;
+  let timer = 0;
+  let active = false;
+  let paused = STILL;
+  let holding = false;
+  let front = -1;
+
+  const paint = () => {
+    spin.style.setProperty('--a', `${angle.toFixed(2)}deg`);
+    shades.forEach((s, i) => { s.style.opacity = ((1 - Math.cos(((i * STEP + angle) * Math.PI) / 180)) * 0.3).toFixed(3); });
+  };
+  const setFront = () => {
+    const i = ((Math.round(-target / STEP) % cards.length) + cards.length) % cards.length;
+    if (i === front) return;
+    front = i;
+    cards.forEach((c, k) => c.setAttribute('aria-hidden', String(k !== i)));
+    author.textContent = cards[i].dataset.author;
+    link.textContent = cards[i].dataset.license;
+    link.href = cards[i].dataset.url;
+  };
+  const loop = (now) => {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    angle += (target - angle) * (1 - Math.exp(-dt * 4.5));
+    if (Math.abs(target - angle) < 0.05) { angle = target; raf = 0; paint(); return; }
+    paint();
+    raf = requestAnimationFrame(loop);
+  };
+  const go = (t) => {
+    target = t;
+    setFront();
+    if (STILL) { angle = target; paint(); return; }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
   };
   const schedule = () => {
     clearTimeout(timer);
-    if (!paused && !hovering && !document.hidden) timer = setTimeout(() => { show(current + 1); schedule(); }, DELAY);
+    if (active && !paused && !holding) timer = setTimeout(() => { go(target - STEP); schedule(); }, 4500);
   };
   const setPaused = (value) => {
     paused = value;
-    pauseBtn.setAttribute('aria-pressed', String(paused));
-    pauseBtn.setAttribute('aria-label', paused ? 'Tiếp tục trình chiếu' : 'Tạm dừng trình chiếu');
-    pauseBtn.firstElementChild.textContent = paused ? 'play_arrow' : 'pause';
+    pauseBtn.setAttribute('aria-pressed', String(value));
+    pauseBtn.setAttribute('aria-label', value ? 'Cho vòng ảnh quay tiếp' : 'Tạm dừng vòng ảnh');
+    pauseBtn.firstElementChild.textContent = value ? 'play_arrow' : 'pause';
     schedule();
   };
-
-  dots.forEach((d) => d.addEventListener('click', () => { show(Number(d.dataset.go)); schedule(); }));
+  scene.querySelector('[data-ring-prev]').addEventListener('click', () => { go(target + STEP); schedule(); });
+  scene.querySelector('[data-ring-next]').addEventListener('click', () => { go(target - STEP); schedule(); });
   pauseBtn.addEventListener('click', () => setPaused(!paused));
-  scene.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovering = true; schedule(); } });
-  scene.addEventListener('pointerleave', () => { hovering = false; schedule(); });
-  root.addEventListener('focusin', () => { hovering = true; schedule(); });
-  root.addEventListener('focusout', () => { hovering = false; schedule(); });
-  document.addEventListener('visibilitychange', schedule);
 
-  // swipe on touch screens
-  const frame = root.querySelector('.hero__frame');
-  let startX = null;
-  frame.addEventListener('pointerdown', (e) => { startX = e.clientX; });
-  frame.addEventListener('pointerup', (e) => {
-    if (startX === null) return;
-    const dx = e.clientX - startX;
-    startX = null;
-    if (Math.abs(dx) > 40) { show(current + (dx < 0 ? 1 : -1)); schedule(); }
+  let drag = null;
+  stage.addEventListener('pointerdown', (e) => { if (e.button === 0) drag = { x: e.clientX, from: target, moved: false }; });
+  addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) < 6) return;
+    drag.moved = true;
+    holding = true;
+    stage.classList.add('is-drag');
+    go(drag.from + (dx / stage.clientWidth) * 190);
   });
+  const drop = () => {
+    if (!drag) return;
+    const moved = drag.moved;
+    drag = null;
+    stage.classList.remove('is-drag');
+    holding = false;
+    if (moved) go(Math.round(target / STEP) * STEP);
+    schedule();
+  };
+  addEventListener('pointerup', drop);
+  addEventListener('pointercancel', drop);
 
-  if (still) setPaused(true); else schedule();
+  if (MOUSE && !STILL) {
+    scene.addEventListener('pointerenter', () => { holding = true; schedule(); });
+    scene.addEventListener('pointerleave', () => { if (!drag) holding = false; tilt.style.setProperty('--tx', 0); tilt.style.setProperty('--ty', 0); schedule(); });
+    scene.addEventListener('pointermove', (e) => {
+      const r = scene.getBoundingClientRect();
+      tilt.style.setProperty('--tx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+      tilt.style.setProperty('--ty', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
+  }
+  scene.addEventListener('focusin', () => { holding = true; schedule(); });
+  scene.addEventListener('focusout', () => { holding = false; schedule(); });
+  paint();
+  if (STILL) setPaused(true);
+  whileVisible(scene, () => { active = true; go(target); schedule(); }, () => { active = false; schedule(); });
+})();
+
+// Word wheel: rows ride a cylinder; each step turns the photo block and the price-tag block to the same listing.
+(function wordWheel() {
+  const root = document.querySelector('[data-wheel]');
+  if (!root) return;
+  const box = root.querySelector('[data-wheel-box]');
+  const rows = [...root.querySelectorAll('[data-row]')];
+  const links = rows.map((r) => r.firstElementChild);
+  const turns = [...root.querySelectorAll('[data-turn]')];
+  const n = rows.length;
+  let cur = 0;
+  let faces = 0; // quarter turns so far
+  let timer = 0;
+  let active = false;
+  let holding = false;
+
+  const offset = (i) => { let d = (((i - cur) % n) + n) % n; if (d > n / 2) d -= n; return d; };
+  const layout = () => rows.forEach((row, i) => {
+    const d = offset(i);
+    const hidden = Math.abs(d) > 3;
+    const was = Number(row.style.getPropertyValue('--d') || 9);
+    row.classList.toggle('is-jump', Math.abs(d - was) > 3); // wrapping round the back: no visible travel
+    row.style.setProperty('--d', d);
+    row.style.setProperty('--o', [1, 0.5, 0.24, 0][Math.min(Math.abs(d), 3)]);
+    row.toggleAttribute('data-off', hidden);
+    links[i].tabIndex = hidden ? -1 : 0;
+    if (d === 0) links[i].setAttribute('aria-current', 'true'); else links[i].removeAttribute('aria-current');
+  });
+  const turnTo = (dir) => {
+    const s = links[cur].dataset;
+    faces += dir;
+    turns.forEach((turn) => {
+      const old = turn.lastElementChild;
+      const face = old.cloneNode(true);
+      face.href = `/product/${s.id}`;
+      face.style.setProperty('--fa', `${faces * 90}deg`);
+      const img = face.querySelector('img');
+      if (img) { img.src = s.photo; img.alt = s.title; }
+      else face.querySelectorAll('[data-f]').forEach((el) => { el.textContent = s[el.dataset.f]; });
+      turn.append(face);
+      turn.style.setProperty('--ta', `${faces * -90}deg`);
+      if (STILL) old.remove();
+      else setTimeout(() => old.remove(), 900);
+    });
+    new Image().src = links[(cur + 1) % n].dataset.photo;
+  };
+  const select = (i) => {
+    if (i === cur) return;
+    const dir = offset(i) > 0 ? 1 : -1;
+    cur = i;
+    layout();
+    turnTo(dir);
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    if (active && !holding && !STILL) timer = setTimeout(() => { select((cur + 1) % n); schedule(); }, 2800);
+  };
+  links.forEach((a, i) => {
+    a.addEventListener('click', (e) => { if (i !== cur) { e.preventDefault(); select(i); } }); // the lit word opens its search
+    a.addEventListener('focus', () => { if (a.matches(':focus-visible')) select(i); });
+  });
+  box.addEventListener('keydown', (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    select((cur + step + n) % n);
+    links[cur].focus();
+  });
+  root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { holding = true; schedule(); } });
+  root.addEventListener('pointerleave', () => { holding = root.contains(document.activeElement); schedule(); });
+  root.addEventListener('focusin', () => { holding = true; schedule(); });
+  root.addEventListener('focusout', () => { holding = false; schedule(); });
+  layout();
+  whileVisible(root, () => { active = true; schedule(); }, () => { active = false; schedule(); });
 })();

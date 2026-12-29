@@ -33,10 +33,6 @@ p { text-wrap: pretty; }
 input, select, textarea { accent-color: var(--teal); }
 @supports (scrollbar-color: auto) { html { scrollbar-color: #c9d1cb transparent; } }
 
-/* Pages fade up once on load: small, fast, and gone under reduced motion. */
-/* backwards, not both: a transform left on <main> after the animation would trap every position:fixed overlay inside it (lightbox, modals) */
-body > main, body > div > main { animation: pageIn 420ms var(--ease) backwards; }
-@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---------- logo ---------- */
 .cho-ueh-logo { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; user-select: none; flex-shrink: 0; }
@@ -222,3 +218,89 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 }
 :where(main) select:invalid { color: #8a9a9c; }
 :where(main) select option { color: var(--ink); }
+
+/* ---------- moving between pages: the browser cross-fades (switched on in partials/head.ejs), the navbar stays put ---------- */
+.site-nav { view-transition-name: site-nav; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+/* ---------- card photo leans toward the pointer (ui.js sets --rx / --ry) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .pcard:hover .pcard__photo { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(14px); transition: box-shadow 240ms var(--ease), transform 120ms linear; }
+}
+
+/* ---------- search suggestions ---------- */
+.has-suggest { position: relative; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 60; margin: 0; padding: .4rem; list-style: none; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: .875rem; box-shadow: var(--e3); }
+.suggest a { display: flex; align-items: center; gap: .75rem; padding: .4rem .55rem; min-height: 44px; border-radius: .6rem; font-size: .92rem; color: var(--ink); }
+.suggest img { width: 44px; height: 44px; border-radius: .45rem; object-fit: cover; flex: none; }
+.suggest .material-symbols-outlined { width: 44px; text-align: center; color: var(--ink-soft); font-size: 1.25rem; flex: none; }
+.suggest__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest strong { color: var(--teal); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.suggest li[aria-selected="true"] a, .suggest a:hover { background: var(--paper-2); }
+
+/* ---------- phone tab bar and the listing action bar ---------- */
+.tabbar, .buybar { display: none; }
+@media (max-width: 767px) {
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--line); padding: .3rem .25rem calc(.3rem + env(safe-area-inset-bottom)); }
+  .tabbar a { display: grid; justify-items: center; gap: 1px; padding: .3rem 0; font-size: .69rem; font-weight: 600; color: var(--ink-soft); border-radius: .6rem; }
+  .tabbar .material-symbols-outlined { font-size: 1.45rem; }
+  .tabbar a[aria-current="page"] { color: var(--teal); }
+  .tabbar a[aria-current="page"] .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+  .tabbar__post .material-symbols-outlined { width: 2.5rem; height: 1.75rem; display: grid; place-items: center; border-radius: .6rem; background: var(--orange); color: #fff; }
+  body:has(.tabbar) { padding-bottom: calc(3.9rem + env(safe-area-inset-bottom)); }
+  body:has(.tabbar) #support-fab { bottom: calc(4.6rem + env(safe-area-inset-bottom)) !important; right: 16px !important; }
+  body:has(.msg) #support-fab { display: none; }
+  body:has(.msg.is-chatting) .tabbar { display: none; }
+  body:has(.msg.is-chatting) { padding-bottom: 0; }
+  .buybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 46; display: flex; align-items: center; gap: .6rem; background: #fff; border-top: 1px solid var(--line); padding: .55rem 1rem calc(.55rem + env(safe-area-inset-bottom)); }
+  .buybar[hidden] { display: none; }
+  .buybar__price { flex: 1; min-width: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -.03em; color: var(--teal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .buybar__save { width: 46px; height: 46px; display: grid; place-items: center; border: 1.5px solid #c9d1cb; border-radius: .75rem; color: var(--teal); }
+  body:has(.buybar:not([hidden])) .tabbar { display: none; }
+}
+
+/* ---------- listing page: photos turn like the sides of a block ---------- */
+.turnbox { position: relative; aspect-ratio: 4 / 3; perspective: 1400px; touch-action: pan-y; }
+.turnbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 1.125rem; background: #fff; backface-visibility: hidden; -webkit-backface-visibility: hidden; cursor: zoom-in; box-shadow: var(--e2); }
+.turnbox__nav { position: absolute; top: 50%; margin-top: -22px; width: 44px; height: 44px; z-index: 2; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.turnbox__nav:hover { color: var(--teal); border-color: var(--teal); }
+.turnbox__nav--prev { left: .75rem; } .turnbox__nav--next { right: .75rem; }
+.turnbox__count { position: absolute; right: .8rem; bottom: .8rem; z-index: 2; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: .15rem .6rem; font-size: .8rem; font-weight: 700; }
+.pick { padding: .45rem .8rem; min-height: 40px; border-radius: 999px; background: #fff; border: 1.5px solid #c9d1cb; font-weight: 600; font-size: .82rem; color: var(--ink); text-align: left; }
+.pick:hover { border-color: var(--teal); }
+.pick[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+.recent__row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(9.5rem, 15vw, 12rem); gap: 1rem; overflow-x: auto; scrollbar-width: none; padding: 6px 2px 10px; }
+
+/* Phones: photo, then name / price / meeting place, then description; the reference blocks come last. */
+@media (max-width: 1023px) {
+  .dt-col { display: contents; }
+  .dt-col > * { order: 5; margin: 0 !important; min-width: 0; }
+  .dt-col > .turnbox { order: 1; } .dt-col > #thumbnails { order: 2; } .dt-col > #thumbnails:empty { display: none; }
+  .dt-col > #detail-shell { order: 3; padding: 1.25rem; } .dt-col > #detail-shell + div { order: 4; padding: 1.25rem; }
+}
+
+/* ---------- post-ad: the listing card as buyers will see it ---------- */
+.stand { perspective: 1000px; }
+.stand__card { background: var(--tag); border-radius: .875rem; padding: 1rem; box-shadow: var(--e2); transform: rotateX(5deg) rotateY(-9deg); transition: transform 500ms var(--ease); }
+.stand:hover .stand__card, .stand.is-typing .stand__card { transform: none; }
+.stand .pcard__photo { background: #e8ece6; display: grid; place-items: center; }
+.stand .pcard__photo img[hidden] { display: none; }
+.stand__none { font-size: .9rem; color: var(--ink-soft); padding: 1rem; text-align: center; }
+@media (min-width: 1024px) { .stand__card { max-width: 19rem; } }
+.checks { display: grid; gap: .35rem; margin-top: 1rem; font-size: .88rem; color: var(--ink-soft); }
+.checks li { display: flex; align-items: center; gap: .45rem; }
+.checks .material-symbols-outlined { font-size: 1.15rem; color: #9aa7a3; }
+.checks li.is-ok { color: var(--ink); } .checks li.is-ok .material-symbols-outlined { color: var(--teal); font-variation-settings: 'FILL' 1; }
+
+/* ---------- auth panel: a small fan of campus photos ---------- */
+.fan3 { position: relative; height: clamp(8rem, 17vh, 10.5rem); margin: 1.5rem 0 0; perspective: 900px; }
+.fan3 img { position: absolute; top: 0; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 7px solid #fff; border-bottom-width: 20px; border-radius: 6px; box-shadow: 0 12px 24px hsl(185 60% 6% / .35); }
+.fan3 img:nth-child(1) { left: 0; transform: rotateY(28deg) rotateZ(-2deg); }
+.fan3 img:nth-child(2) { left: 24%; transform: translateZ(70px) rotateZ(1.5deg); }
+.fan3 img:nth-child(3) { left: 50%; transform: rotateY(-28deg) rotateZ(3deg); }
+@media (max-height: 780px) { .fan3 { display: none; } }
+
+/* ---------- chat: one-tap openers ---------- */
+.openers { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; padding-bottom: .6rem; }
+.openers button { flex: none; padding: .4rem .8rem; min-height: 36px; border-radius: 999px; border: 1px solid #c9d1cb; background: #fff; font-size: .82rem; font-weight: 600; color: var(--ink); }
+.openers button:hover { border-color: var(--teal); color: var(--teal); }

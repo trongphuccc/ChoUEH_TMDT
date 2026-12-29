@@ -17,7 +17,8 @@
     { file: 'hall-a116', caption: 'Hội trường A.116', alt: 'Hội trường A.116 của UEH trong một buổi sự kiện', author: 'Tran Trong Nhan', license: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:Main_hall_A.116_of_University_of_Economics_Ho_Chi_Minh_City.jpg' },
     { file: 'courtyard-b2', caption: 'Sân toà B2', alt: 'Khoảng sân có ghế cam và cây xanh ở toà B2 của UEH', author: 'Trankhoa050902', license: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:B2_UEH.jpg' },
     { file: 'classroom', caption: 'Phòng học UEH', alt: 'Phòng học của UEH với bàn ghế và bục giảng', author: 'Tran Trong Nhan', license: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Classroom_at_University_of_Economics_Ho_Chi_Minh_City_(UEH).jpg' },
-    { file: 'gate-a', caption: 'Cổng chính Cơ sở A', alt: 'Cổng chính Cơ sở A của UEH trên đường Nguyễn Đình Chiểu', author: 'LittleT889', license: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:University_of_Economics_Ho_Chi_Minh_City.jpg' }
+    { file: 'gate-a', caption: 'Cổng chính Cơ sở A', alt: 'Cổng chính Cơ sở A của UEH trên đường Nguyễn Đình Chiểu', author: 'LittleT889', license: 'CC BY-SA 4.0', url: 'https://commons.wikimedia.org/wiki/File:University_of_Economics_Ho_Chi_Minh_City.jpg' },
+    { file: 'n2', caption: 'Sân vườn Giảng đường N2', alt: 'Sân vườn giữa Giảng đường N2 của UEH', author: 'Tran Trong Nhan', license: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Gi%E1%BA%A3ng_%C4%91%C6%B0%E1%BB%9Dng_N2_%C4%90%E1%BA%A1i_h%E1%BB%8Dc_UEH.jpg' }
   ];
   const slideSrc = (f, w) => `/images/hero/slide-${f}-${w}.jpg`;
   const ago = (d) => { const days = Math.floor((Date.now() - new Date(d)) / 864e5); return days < 1 ? 'Hôm nay' : days < 30 ? `${days} ngày trước` : days < 365 ? `${Math.floor(days / 30)} tháng trước` : `${Math.floor(days / 365)} năm trước`; };
@@ -33,7 +34,7 @@
   <%- include('partials/head') %>
   <link rel="stylesheet" href="/vendor/scrollcraft.css" />
   <link rel="stylesheet" href="/css/home.css" />
-  <link rel="preload" as="image" href="/images/hero/slide-campus-a-900.jpg" imagesrcset="/images/hero/slide-campus-a-600.jpg 600w, /images/hero/slide-campus-a-900.jpg 900w" imagesizes="(max-width: 860px) 80vw, 470px" />
+  <link rel="preload" as="image" href="/images/hero/slide-campus-a-600.jpg" />
 </head>
 <body class="home">
   <%- include('partials/navbar') %>
@@ -59,35 +60,29 @@
         </ul>
       </div>
 
-      <!-- Campus photos from Wikimedia Commons. N2 and Smart Library are CC0; each slideshow photo is credited below while it shows. -->
-      <div class="hero__scene">
-        <div class="hero__plane hero__plane--back" data-sc-parallax="1.6"></div>
-        <figure class="hero__side hero__side--0" data-sc-parallax="0.8">
-          <img src="/images/hero/ueh-n2.jpg" alt="Sân vườn giảng đường N2, UEH" width="520" height="520" />
-          <figcaption>Giảng đường N2</figcaption>
-        </figure>
-        <figure class="hero__side hero__side--1" data-sc-parallax="1.1">
-          <img src="/images/hero/ueh-library.jpg" alt="Smart Library của UEH" width="520" height="520" />
-          <figcaption>Smart Library</figcaption>
-        </figure>
-        <figure class="hero__object hero__slides" data-slides data-sc-parallax="0.2" aria-roledescription="carousel" aria-label="Ảnh khuôn viên UEH">
-          <div class="hero__frame">
-            <% slides.forEach((s, i) => { %>
-              <img class="hero__slide<%= i ? '' : ' is-on' %>" src="<%= slideSrc(s.file, 900) %>" srcset="<%= slideSrc(s.file, 600) %> 600w, <%= slideSrc(s.file, 900) %> 900w" sizes="(max-width: 860px) 80vw, 470px"
-                alt="<%= s.alt %>" width="900" height="675" <%- i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"' %>
-                data-caption="<%= s.caption %>" data-author="<%= s.author %>" data-license="<%= s.license %>" data-url="<%= s.url %>" <%- i ? 'aria-hidden="true"' : '' %> />
-            <% }) %>
+      <!-- Campus photos from Wikimedia Commons, standing in a ring around Zeen. The front photo is credited below. -->
+      <div class="hero__scene" data-ring role="group" aria-roledescription="carousel" aria-label="Ảnh khuôn viên UEH">
+        <div class="hero__plane hero__plane--back" data-sc-parallax="1.2"></div>
+        <div class="orbit" data-ring-stage>
+          <div class="ring__tilt" data-ring-tilt>
+            <div class="ring__floor" aria-hidden="true"></div>
+            <img class="ring__zeen" src="/images/zeen-mascot.png" alt="" width="840" height="884" />
+            <div class="ring__spin" data-ring-spin>
+              <% slides.forEach((s, i) => { %>
+                <figure class="ring__card" style="--i:<%= i %>" data-caption="<%= s.caption %>" data-author="<%= s.author %>" data-license="<%= s.license %>" data-url="<%= s.url %>">
+                  <div class="ring__face">
+                    <img src="<%= slideSrc(s.file, 600) %>" alt="<%= s.alt %>" width="600" height="450" draggable="false" <%- i ? 'decoding="async"' : 'fetchpriority="high"' %> />
+                    <figcaption><%= s.caption %></figcaption>
+                    <span class="ring__shade" aria-hidden="true"></span>
+                  </div>
+                  <div class="ring__rear" aria-hidden="true"><span>Chợ UEH</span></div>
+                </figure>
+              <% }) %>
+            </div>
           </div>
-          <figcaption class="hero__cap">
-            <span class="hero__cap-text" data-slide-caption><%= slides[0].caption %></span>
-            <span class="hero__dots">
-              <% slides.forEach((s, i) => { %><button type="button" class="hero__dotbtn" data-go="<%= i %>" aria-label="Ảnh <%= i + 1 %>: <%= s.caption %>" aria-current="<%= i ? 'false' : 'true' %>"></button><% }) %>
-              <button type="button" class="hero__pause" data-pause aria-label="Tạm dừng trình chiếu" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">pause</span></button>
-            </span>
-          </figcaption>
-        </figure>
+        </div>
         <% if (hero) { %>
-          <div class="hero__front" data-sc-parallax="-0.9">
+          <div class="hero__front" data-sc-parallax="-0.6">
             <a href="/product/<%= hero._id %>" class="tag hero__tag">
               <span class="tag__kicker">Vừa lên kệ</span>
               <span class="tag__name"><%= hero.title %></span>
@@ -96,67 +91,86 @@
             </a>
           </div>
         <% } %>
-        <img class="hero__zeen" src="/images/zeen-mascot.png" alt="" width="840" height="884" data-sc-parallax="-1.4" />
-        <p class="hero__credit" data-slide-credit>Ảnh: <span data-credit-author><%= slides[0].author %></span>, Wikimedia Commons (<a data-credit-link href="<%= slides[0].url %>" target="_blank" rel="noopener"><%= slides[0].license %></a>)</p>
+        <div class="ring__bar">
+          <div class="ring__ctrl">
+            <button type="button" class="ring__btn" data-ring-prev aria-label="Ảnh trước"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+            <button type="button" class="ring__btn" data-ring-pause aria-label="Tạm dừng vòng ảnh" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">pause</span></button>
+            <button type="button" class="ring__btn" data-ring-next aria-label="Ảnh tiếp theo"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+          </div>
+          <p class="ring__credit">Ảnh: <span data-credit-author><%= slides[0].author %></span>, Wikimedia Commons (<a data-credit-link href="<%= slides[0].url %>" target="_blank" rel="noopener"><%= slides[0].license %></a>)</p>
+        </div>
       </div>
     </section>
 
-    <% if (rail.length > 3) { %>
-    <!-- Bảng giá chạy: tin thật vừa lên kệ, như bảng giá ở chợ -->
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker__track">
-        <% [0, 1].forEach(() => { rail.forEach((p) => { %>
-          <span class="ticker__item"><span class="ticker__name"><%= p.title %></span><strong class="tabular"><%= fmt(p.price) %></strong><span class="ticker__place"><%= places(p)[0] %></span></span>
-        <% }) }) %>
-      </div>
-    </div>
-    <% } %>
-
-    <!-- 2 · Tìm: một ô tìm kiếm + lọc nhanh theo cơ sở, từ khoá hay tìm, danh mục -->
-    <section class="finder" aria-labelledby="finder-title">
-      <div class="finder__inner">
-        <div class="finder__top">
-          <div>
-            <h2 id="finder-title" class="finder__title">Bạn đang tìm gì?</h2>
-            <p class="finder__sub">Gõ tên món hoặc mã môn, hoặc lọc nhanh theo cơ sở bạn học.</p>
+    <!-- 2 · Tìm: vòng chữ quay, hai bên là ảnh và nhãn giá của đúng món đó. Mọi món đều là tin đang bán. -->
+    <section class="seek" aria-labelledby="seek-title">
+      <div class="seek__inner<%= wheel.length < 3 ? ' seek__inner--plain' : '' %>" <%- wheel.length < 3 ? '' : 'data-wheel' %>>
+        <% if (wheel.length >= 3) { const w0 = wheel[0].item; %>
+        <div class="prism prism--photo" data-prism="photo">
+          <div class="prism__body"><div class="prism__turn" data-turn>
+            <a class="prism__face" href="/product/<%= w0._id %>" tabindex="-1"><img src="<%= img(w0.images[0], 700) %>" alt="<%= w0.title %>" width="700" height="560" /></a>
+          </div></div>
+        </div>
+        <% } %>
+        <div class="seek__mid">
+          <h2 id="seek-title" class="seek__title">Hôm nay bạn tìm</h2>
+          <% if (wheel.length >= 3) { %>
+          <div class="wheel" data-wheel-box>
+            <span class="wheel__window" aria-hidden="true"></span>
+            <ul class="wheel__list">
+              <% wheel.forEach((w, i) => { %>
+                <li class="wheel__row" data-row>
+                  <a href="/products?search=<%= encodeURIComponent(w.search) %>" data-id="<%= w.item._id %>" data-title="<%= w.item.title %>" data-price="<%= fmt(w.item.price) %>" data-cond="<%= cond(w.item.condition) %>" data-places="<%= w.item.places.slice(0, 2).join(', ') %>" data-photo="<%= img(w.item.images[0], 700) %>">
+                    <img src="<%= img(w.item.images[0], 160) %>" alt="" width="80" height="60" loading="lazy" /><span><%= w.word %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
           </div>
+          <% } %>
           <form class="finder__search" action="/products" method="get" role="search" data-home-search>
             <label class="sr-only" for="home-search">Tìm theo tên hoặc mã môn</label>
             <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            <input id="home-search" name="search" type="search" placeholder="Tên món, mã môn (VD: KTVM)…" autocomplete="off" />
-            <button type="submit" class="btn btn--primary">Tìm</button>
+            <input id="home-search" name="search" type="search" placeholder="Tên món hoặc mã môn, ví dụ KTVM" autocomplete="off" />
+            <button type="submit" class="btn btn--accent">Tìm</button>
           </form>
+          <p class="seek__hint">Gõ không dấu cũng ra. Hay tìm: <% popular.slice(0, 4).forEach((k, i) => { %><%= i ? ', ' : '' %><a href="/products?search=<%= encodeURIComponent(k) %>"><%= k %></a><% }) %></p>
         </div>
-
-        <div class="finder__bar">
-          <div class="finder__group" role="group" aria-label="Lọc món mới đăng theo cơ sở">
-            <span class="finder__label">Cơ sở</span>
-            <button type="button" class="qchip" data-campus="" aria-pressed="true">Tất cả <span class="qchip__n tabular"><%= grid.length %></span></button>
-            <% campuses.forEach((c) => { %>
-              <button type="button" class="qchip" data-campus="<%= c.name %>" aria-pressed="false"><%= c.name %> <span class="qchip__n tabular"><%= c.count %></span></button>
-            <% }) %>
-          </div>
-          <div class="finder__group">
-            <span class="finder__label">Hay tìm</span>
-            <% popular.forEach((k) => { %>
-              <a class="qchip qchip--key" href="/products?search=<%= encodeURIComponent(k) %>">#<%= k %></a>
-            <% }) %>
-          </div>
+        <% if (wheel.length >= 3) { const w0 = wheel[0].item; %>
+        <div class="prism prism--tag" data-prism="tag">
+          <div class="prism__body"><div class="prism__turn" data-turn>
+            <a class="prism__face" href="/product/<%= w0._id %>">
+              <span class="ptag__name" data-f="title"><%= w0.title %></span>
+              <span class="ptag__price tabular" data-f="price"><%= fmt(w0.price) %></span>
+              <span class="ptag__row"><b>Tình trạng</b><span data-f="cond"><%= cond(w0.condition) %></span></span>
+              <span class="ptag__row"><b>Hẹn giao</b><span data-f="places"><%= w0.places.slice(0, 2).join(', ') %></span></span>
+              <span class="ptag__go">Xem món này</span>
+            </a>
+          </div></div>
         </div>
-
-        <ul class="index__list">
-          <% categories.forEach((c) => { %>
-            <li>
-              <a href="/products?category=<%= c.slug %>" class="cat<%= c.count ? '' : ' cat--empty' %>">
-                <span class="material-symbols-outlined cat__icon" aria-hidden="true"><%= c.icon %></span>
-                <span class="cat__label"><%= c.label %></span>
-                <span class="cat__count tabular"><%= c.count ? `${c.count} món` : 'Chưa có tin' %></span>
-                <span class="material-symbols-outlined cat__go" aria-hidden="true">arrow_forward</span>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
+        <% } %>
       </div>
+    </section>
+
+    <!-- 3 · Danh mục, món vừa xem, rồi lưới mới đăng -->
+    <nav class="cats" aria-label="Danh mục">
+      <ul class="index__list">
+        <% categories.forEach((c) => { %>
+          <li>
+            <a href="/products?category=<%= c.slug %>" class="cat<%= c.count ? '' : ' cat--empty' %>">
+              <% if (c.photo) { %><img class="cat__photo" src="<%= img(c.photo, 200) %>" alt="" width="100" height="100" loading="lazy" />
+              <% } else { %><span class="material-symbols-outlined cat__icon" aria-hidden="true"><%= c.icon %></span><% } %>
+              <span class="cat__text"><span class="cat__label"><%= c.label %></span>
+              <span class="cat__count tabular"><%= c.count ? `${c.count} món` : 'Chưa có tin' %></span></span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </nav>
+
+    <section class="recent" data-recent hidden aria-labelledby="recent-title">
+      <h2 id="recent-title" class="section-title">Bạn vừa xem</h2>
+      <div class="recent__row" data-recent-row></div>
     </section>
 
     <% if (grid.length) { %>
@@ -176,6 +190,12 @@
             </div>
             <a class="latest__all" href="/products">Xem tất cả <span aria-hidden="true">→</span></a>
           </div>
+        </div>
+        <div class="latest__campus" role="group" aria-label="Lọc theo cơ sở">
+          <button type="button" class="qchip" data-campus="" aria-pressed="true">Tất cả <span class="qchip__n tabular"><%= grid.length %></span></button>
+          <% campuses.forEach((c) => { %>
+            <button type="button" class="qchip" data-campus="<%= c.name %>" aria-pressed="false"><%= c.name %> <span class="qchip__n tabular"><%= c.count %></span></button>
+          <% }) %>
         </div>
         <ul class="latest__grid" data-latest>
           <% grid.forEach((p, i) => { %>
@@ -201,6 +221,24 @@
       </div>
     </section>
     <% } %>
+
+    <!-- 4 · Cơ sở: ba tấm ảnh mở như bình phong, bấm là lọc đúng nơi hẹn -->
+    <section class="campus" aria-labelledby="campus-title">
+      <div class="campus__head">
+        <h2 id="campus-title" class="how__title">Bạn học ở cơ sở nào?</h2>
+        <p>Chọn nơi tiện ghé để xem đúng những món hẹn giao ở đó.</p>
+      </div>
+      <ul class="campus__fan">
+        <% [['Cơ sở A', '59C Nguyễn Đình Chiểu, Quận 3', 'campus-a'], ['Cơ sở B', '279 Nguyễn Tri Phương, Quận 10', 'campus-b'], ['Cơ sở N', 'Nguyễn Văn Linh, Bình Chánh', 'campus-n']].forEach(([name, addr, file]) => { const c = campuses.find((x) => x.name === name); %>
+          <li>
+            <a class="campus__card" href="/products?place=<%= encodeURIComponent(name) %>">
+              <img src="<%= slideSrc(file, 900) %>" srcset="<%= slideSrc(file, 600) %> 600w, <%= slideSrc(file, 900) %> 900w" sizes="(max-width: 860px) 78vw, 430px" alt="<%= name %> của UEH" width="900" height="675" loading="lazy" />
+              <span class="campus__label"><strong><%= name %></strong><span><%= addr %></span><em class="tabular"><%= c.total ? `${c.total} món hẹn ở đây` : 'Chưa có món nào' %></em></span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
 
     <!-- 4 · Cách hoạt động: ba bước, không ra khỏi trường -->
     <section class="how" aria-labelledby="how-title">

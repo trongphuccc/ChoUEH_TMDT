@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { PUBLIC_USER_SELECT, sanitizePublicUser } = require('../utils/userPrivacy');
 const escapeRegex = require('../utils/escapeRegex');
+const searchPattern = require('../utils/searchPattern');
 const Message = require('../models/Message');
 
 const MEETING_POINT_OPTIONS = [
@@ -243,7 +244,8 @@ exports.getProducts = async (req, res) => {
       search, category, condition, status,
       minPrice, maxPrice, sort,
       page = 1, limit = 12, seller,
-      courseCode, faculty, listingType
+      courseCode, faculty, listingType,
+      place, slots, ids
     } = req.query;
 
     const query = {};
@@ -251,7 +253,7 @@ exports.getProducts = async (req, res) => {
     const normalizedListingType = normalizeListingType(listingType, '');
 
     if (search) {
-      const pattern = escapeRegex(search);
+      const pattern = searchPattern(search);
       query.$or = [
         { title: { $regex: pattern, $options: 'i' } },
         { description: { $regex: pattern, $options: 'i' } },
@@ -272,6 +274,20 @@ exports.getProducts = async (req, res) => {
     if (courseCode) query.courseCode = { $regex: `^${escapeRegex(normalizeText(courseCode))}`, $options: 'i' };
     if (faculty) query.faculty = faculty;
     if (normalizedListingType) query.listingType = normalizedListingType;
+
+    // Meeting place: "Cơ sở A" matches "Cơ sở A - 59 Nguyễn Đình Chiểu". Older listings only have `location`.
+    if (typeof place === 'string' && place) {
+      const pattern = { $regex: `^${escapeRegex(place)}`, $options: 'i' };
+      andFilters.push({ $or: [{ meetingPoints: pattern }, { 'meetingPoints.0': { $exists: false }, location: pattern }] });
+    }
+    // Hand-over slots, comma separated: any one of them is enough.
+    if (typeof slots === 'string' && slots) {
+      query.preferredTimeSlots = { $in: slots.split(',').slice(0, 8) };
+    }
+    // Recently viewed: the browser sends the ids it remembers and gets back those still on sale.
+    if (typeof ids === 'string' && ids) {
+      query._id = { $in: ids.split(',').filter((id) => /^[a-f\d]{24}$/i.test(id)).slice(0, 12) };
+    }
 
     if (minPrice || maxPrice) {
       const minValue = normalizeNumber(minPrice);

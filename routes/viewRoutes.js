@@ -20,6 +20,15 @@ const DAY_SLOTS = [
   { slot: 'Buổi chiều 15h-17h', clock: '15:00' }
 ];
 
+// Words on the homepage wheel. Each one only appears when a listing on sale matches it.
+const WHEEL = [
+  { word: 'giáo trình', q: 'giáo trình' }, { word: 'laptop', q: 'laptop|thinkpad|macbook|latitude' },
+  { word: 'máy tính Casio', q: 'casio' }, { word: 'tai nghe', q: 'tai nghe' }, { word: 'quạt', q: 'quạt' },
+  { word: 'bàn phím', q: 'bàn phím' }, { word: 'xe đạp', q: 'xe đạp' }, { word: 'nồi cơm', q: 'nồi cơm' },
+  { word: 'balo', q: 'balo' }, { word: 'đèn bàn', q: 'đèn' }, { word: 'giày', q: 'giày' },
+  { word: 'màn hình', q: 'màn hình' }, { word: 'tủ lạnh', q: 'tủ lạnh' }, { word: 'áo', q: '^áo' }
+];
+
 // "Cơ sở A - 59 Nguyễn Đình Chiểu" -> "Cơ sở A"
 const shortPlace = (place) => String(place || '').split(' - ')[0];
 
@@ -28,7 +37,7 @@ router.get('/', async (req, res, next) => {
     const live = { status: 'available', listingType: 'sell' };
     const wantedLive = { status: 'available', listingType: 'wanted' };
     const [latest, wanted, categoryCounts, activeCount, soldCount, userCount, wantedCount, wantedCodes] = await Promise.all([
-      Product.find(live).sort({ createdAt: -1 }).limit(24)
+      Product.find(live).sort({ createdAt: -1 }).limit(60)
         .select('title price condition images location meetingPoints preferredTimeSlots courseCode category transactionStatus createdAt')
         .lean(),
       Product.find(wantedLive).sort({ createdAt: -1 }).limit(3)
@@ -74,17 +83,28 @@ router.get('/', async (req, res, next) => {
       isNew: Date.now() - new Date(p.createdAt).getTime() < WEEK
     }));
     const campusCount = (c) => grid.filter((p) => p.places.includes(c)).length;
+    const campusTotal = (c) => latest.filter((p) => placesOf(p).includes(c)).length;
+
+    // Homepage wheel: one listing per word, never the same listing twice.
+    const used = new Set();
+    const wheel = WHEEL.map(({ word, q }) => {
+      const re = new RegExp(q, 'i');
+      const item = withImage.find((p) => !used.has(String(p._id)) && re.test(p.title));
+      if (!item) return null;
+      used.add(String(item._id));
+      return { word, search: q.includes('|') || q.startsWith('^') ? word : q, item: { ...item, places: placesOf(item) } };
+    }).filter(Boolean).slice(0, 10);
 
     res.render('index', {
       hero: withImage[0] || null,
-      rail: withImage.slice(0, 8),
+      wheel,
       grid,
-      campuses: ['Cơ sở A', 'Cơ sở B', 'Cơ sở N'].map((c) => ({ name: c, count: campusCount(c) })),
+      campuses: ['Cơ sở A', 'Cơ sở B', 'Cơ sở N'].map((c) => ({ name: c, count: campusCount(c), total: campusTotal(c) })),
       popular: ['KTVM', 'Toán cao cấp', 'Tư tưởng HCM', 'Laptop', 'Máy tính', 'Xe đạp'],
       wanted: wanted.map((p) => ({ ...p, places: placesOf(p) })),
       wantedCount,
       wantedCodes: wantedCodes.map((c) => c._id),
-      categories: CATEGORIES.map((c) => ({ ...c, count: counts[c.slug] || 0 })),
+      categories: CATEGORIES.map((c) => ({ ...c, count: counts[c.slug] || 0, photo: (withImage.find((p) => p.category === c.slug) || { images: [] }).images[0] })),
       timetable,
       stats: { activeCount, soldCount, userCount },
       shortPlace

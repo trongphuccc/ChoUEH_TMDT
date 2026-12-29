@@ -39,7 +39,7 @@ Hẹn nhận đồ ngay tại cơ sở A, B, N, thư viện hoặc căn tin.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/home-finder.jpg" alt="Thanh tìm kiếm và lọc nhanh" /><br/><sub><b>Tìm nhanh</b>: một ô tìm kiếm, lọc theo cơ sở, từ khoá hay tìm, danh mục</sub></td>
+    <td width="50%"><img src="docs/screenshots/home-finder.jpg" alt="Vòng chữ quay với ảnh và nhãn giá của món đang bán" /><br/><sub><b>Hôm nay bạn tìm</b>: vòng chữ quay, ảnh và nhãn giá lật theo đúng món đang bán</sub></td>
     <td width="50%"><img src="docs/screenshots/home-latest.jpg" alt="Lưới món mới đăng" /><br/><sub><b>Mới đăng gần đây</b>: lọc theo cơ sở và sắp xếp giá ngay trên trang chủ</sub></td>
   </tr>
   <tr>
@@ -94,19 +94,28 @@ Hẹn nhận đồ ngay tại cơ sở A, B, N, thư viện hoặc căn tin.
 - 🌱 **UEH Green Score**: số món được dùng lại, tiền tiết kiệm, CO₂ giảm được, cấp độ.
 - 🤖 **Zeen AI**: chatbot tìm món và hướng dẫn sử dụng (Groq, `llama-3.1-8b-instant`).
 
-### Trang chủ
-- Hero có slideshow 7 ảnh khuôn viên UEH trong khung Polaroid: tự chuyển sau 5 giây, chọn bằng chấm, tạm dừng được, vuốt trên điện thoại, và tự dừng khi rê chuột vào. Dòng ghi nguồn đổi theo từng ảnh.
-- Hiệu ứng mở đầu: chữ trượt lên, ảnh rơi xuống, thẻ giá đung đưa, Zeen nhảy lên. Trên máy tính, các lớp ảnh nghiêng theo con trỏ chuột.
-- Dải bảng giá chạy với các tin thật, thanh lọc nhanh theo cơ sở, lưới "Mới đăng gần đây", ba bước mua bán.
-- Thời khoá biểu hẹn giao nhận điều khiển bằng cuộn trang.
-- Bảng "Đang cần" và khối kêu gọi đăng tin.
-- Tôn trọng `prefers-reduced-motion`: tắt mọi hiệu ứng khi máy bật giảm chuyển động.
+### Hiệu ứng 3D
+Toàn bộ là CSS 3D trên HTML thật, không dùng canvas hay thư viện 3D, nên chạy nhẹ trên điện thoại.
+- **Vòng ảnh khuôn viên** ở hero: 8 ảnh UEH đứng quanh Zeen, tự xoay, kéo được bằng chuột hoặc ngón tay, có nút trước / sau / tạm dừng. Dòng ghi nguồn đổi theo ảnh đang đứng trước.
+- **Vòng chữ "Hôm nay bạn tìm"**: mỗi từ (giáo trình, laptop, quạt…) khớp với một tin đang bán. Từ đổi thì khối ảnh bên trái và nhãn giá bên phải cùng lật sang đúng món đó.
+- **Ba cơ sở** mở như bình phong, bấm để lọc món hẹn giao tại cơ sở đó.
+- **Ảnh món** ở trang chi tiết lật như các mặt của một khối hộp; thẻ món nghiêng theo con trỏ chuột.
+- Tôn trọng `prefers-reduced-motion`: khi máy bật giảm chuyển động, mọi thứ đứng yên nhưng các nút vẫn dùng được.
+
+### Trải nghiệm
+- 🔤 **Tìm không dấu**: "giao trinh" ra "Giáo trình"; "laptop" ra cả ThinkPad, MacBook, Latitude.
+- ⌨️ **Gợi ý khi gõ** ở mọi ô tìm kiếm, nhớ các từ vừa tìm, phím `/` để nhảy tới ô tìm kiếm.
+- 🧭 **Bộ lọc áp dụng ngay** và nằm trên thanh địa chỉ, nên chia sẻ được và bấm Quay lại vẫn đúng chỗ. Có lọc theo nơi hẹn và khung giờ.
+- 📅 **Nhắn hẹn giao**: chọn nơi và giờ tiện cho bạn, câu nhắn đầu tiên được soạn sẵn để bạn sửa rồi gửi.
+- 🕘 **Món vừa xem** ở trang chủ và trang chi tiết; món đã bán tự biến mất.
+- 📱 **Điện thoại**: thanh điều hướng dưới, thanh giá + nhắn tin cố định ở trang chi tiết.
+- 🪪 **Xem trước tin đăng**: thẻ món cập nhật theo từng chữ bạn gõ, kèm danh sách việc còn thiếu.
 
 ### Tài khoản và bảo mật
 - 🔐 Đăng ký / đăng nhập bằng email UEH hoặc MSSV, JWT trong cookie `httpOnly` + `sameSite=strict` (`secure` khi chạy production).
 - 🔒 **Quy tắc mật khẩu**: tối thiểu 8 ký tự; từ chối mật khẩu phổ biến (`123456`, `admin123`, `password`…) và mật khẩu chứa MSSV hoặc tên email.
 - 🔑 **Quên mật khẩu**: link đặt lại một lần, hết hạn sau 30 phút. Chỉ lưu mã băm SHA-256 của token. Không tiết lộ email có tồn tại hay không. Đổi mật khẩu xong thì mọi phiên đăng nhập cũ bị đăng xuất.
-- 🛡️ Ẩn email / MSSV / số điện thoại khỏi API công khai, escape regex trong tìm kiếm, Helmet, CORS, giới hạn tần suất cho đăng nhập, đăng ký, đặt lại mật khẩu và API.
+- 🛡️ Ẩn email / MSSV / số điện thoại khỏi API công khai, escape regex trong tìm kiếm, Helmet, CORS, giới hạn tần suất cho đăng nhập, đăng ký, đặt lại mật khẩu và mọi thao tác ghi.
 - 🛠️ **Admin**: thống kê, quản lý người dùng, tin đăng, ảnh và báo cáo vi phạm.
 - 🚨 **`secure-accounts.js`**: rà tài khoản admin, tài khoản mới và tài khoản mật khẩu yếu; giữ đúng một admin, khoá các tài khoản yếu, xoá tài khoản xấu (xem mục Bảo mật khi triển khai).
 
@@ -117,7 +126,7 @@ Hẹn nhận đồ ngay tại cơ sở A, B, N, thư viện hoặc căn tin.
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │                        CLIENT (trình duyệt)                     │
-│  EJS + Tailwind CDN + Material Symbols · 9 file JS phía client   │
+│  EJS + Tailwind CDN + Material Symbols · 10 file JS phía client  │
 │  scrollcraft (engine cuộn cho trang chủ)                         │
 └───────────────────────────────┬────────────────────────────────┘
                                 │ HTTPS
@@ -145,6 +154,7 @@ ChoUEH_TMDT/
 ├── utils/
 │   ├── escapeRegex.js   # Escape ký tự đặc biệt trong tìm kiếm
 │   ├── mailer.js        # Gửi email qua Brevo HTTP API
+│   ├── searchPattern.js # Tìm không dấu và từ đồng nghĩa
 │   ├── passwordPolicy.js # Quy tắc mật khẩu (độ dài, danh sách mật khẩu phổ biến)
 │   └── userPrivacy.js   # Ẩn email / MSSV / SĐT khỏi API công khai
 ├── views/
@@ -157,7 +167,7 @@ ChoUEH_TMDT/
 │   └── terms.ejs  privacy.ejs  404.ejs
 ├── public/
 │   ├── css/             # custom.css (hệ thiết kế chung), home.css (trang chủ)
-│   ├── js/              # app, home, products, product-detail, post-ad, messages, dashboard, auth, admin
+│   ├── js/              # app, ui (gợi ý tìm, nghiêng thẻ, món vừa xem), home, products, product-detail, post-ad, messages, dashboard, auth, admin
 │   ├── vendor/          # scrollcraft.js / .css
 │   └── images/          # mascot Zeen; hero/ chứa ảnh khuôn viên UEH (slideshow)
 ├── docs/screenshots/    # Ảnh dùng trong README
@@ -221,7 +231,7 @@ ChoUEH_TMDT/
 
 | Method | Endpoint | Auth | Mô tả |
 |---|---|:---:|---|
-| `GET` | `/` | | Danh sách; `search`, `category`, `courseCode`, `faculty`, `minPrice`, `maxPrice`, `sort`, `listingType`, `seller`, `page`, `limit` |
+| `GET` | `/` | | Danh sách; `search`, `category`, `courseCode`, `faculty`, `minPrice`, `maxPrice`, `sort`, `listingType`, `seller`, `place`, `slots`, `ids`, `page`, `limit` |
 | `GET` | `/:id` | | Chi tiết (tăng lượt xem) |
 | `POST` | `/` | ✅ | Đăng tin (multipart, ≤ 6 ảnh) |
 | `PUT` | `/:id` | ✅ | Sửa tin |
@@ -371,7 +381,7 @@ Bản production từng bị xoá sạch dữ liệu vì một tài khoản admi
 | Runtime / Framework | Node.js 18+, Express 4 |
 | Database | MongoDB Atlas + Mongoose 8 |
 | Giao diện | EJS, Tailwind CSS (CDN), Material Symbols, font Bricolage Grotesque + Be Vietnam Pro |
-| Hiệu ứng cuộn | scrollcraft (engine nhỏ, nằm trong `public/vendor`) |
+| Chuyển động | CSS 3D + JavaScript thuần; scrollcraft (engine cuộn nhỏ, trong `public/vendor`) cho thời khoá biểu |
 | Xác thực | JWT trong cookie `httpOnly`, bcryptjs |
 | Ảnh | Multer + Cloudinary |
 | AI | Groq API (`llama-3.1-8b-instant`) |
@@ -396,7 +406,7 @@ Bản production từng bị xoá sạch dữ liệu vì một tài khoản admi
 - Ảnh khuôn viên UEH ở trang chủ lấy từ Wikimedia Commons, đã được cắt và thu nhỏ:
   - [Cơ sở A](https://commons.wikimedia.org/wiki/File:Campus_A_of_University_of_Economics_Ho_Chi_Minh_City,_Sep_2022.jpg): Tran Trong Nhan, CC BY-SA 1.0.
   - [Cơ sở B](https://commons.wikimedia.org/wiki/File:Campus_B_of_University_of_Economics_Ho_Chi_Minh_City.jpg) và [Hội trường A.116](https://commons.wikimedia.org/wiki/File:Main_hall_A.116_of_University_of_Economics_Ho_Chi_Minh_City.jpg): Tran Trong Nhan, CC BY-SA 4.0.
-  - [Cơ sở N](https://commons.wikimedia.org/wiki/File:UEH_University_Campus_N_-_Classroom_Building.jpg), [Phòng học](https://commons.wikimedia.org/wiki/File:Classroom_at_University_of_Economics_Ho_Chi_Minh_City_(UEH).jpg), [Giảng đường N2](https://commons.wikimedia.org/wiki/File:Gi%E1%BA%A3ng_%C4%91%C6%B0%E1%BB%9Dng_N2_%C4%90%E1%BA%A1i_h%E1%BB%8Dc_UEH.jpg) và [Smart Library](https://commons.wikimedia.org/wiki/File:UEH_University_Smart_Library.jpg): Tran Trong Nhan, CC0.
+  - [Cơ sở N](https://commons.wikimedia.org/wiki/File:UEH_University_Campus_N_-_Classroom_Building.jpg), [Phòng học](https://commons.wikimedia.org/wiki/File:Classroom_at_University_of_Economics_Ho_Chi_Minh_City_(UEH).jpg), [Giảng đường N2](https://commons.wikimedia.org/wiki/File:Gi%E1%BA%A3ng_%C4%91%C6%B0%E1%BB%9Dng_N2_%C4%90%E1%BA%A1i_h%E1%BB%8Dc_UEH.jpg): Tran Trong Nhan, CC0.
   - [Sân toà B2](https://commons.wikimedia.org/wiki/File:B2_UEH.jpg): Trankhoa050902, CC BY-SA 4.0.
   - [Cổng chính Cơ sở A](https://commons.wikimedia.org/wiki/File:University_of_Economics_Ho_Chi_Minh_City.jpg): LittleT889, CC BY-SA 4.0.
 - Ảnh của các tin mẫu (bản gốc trong `public/images/samples`, khi chạy script thì được tải lên Cloudinary) cũng lấy từ Wikimedia Commons; tác giả và giấy phép từng ảnh nằm trong [CREDITS.md](public/images/samples/CREDITS.md) và ở cuối mô tả mỗi tin.

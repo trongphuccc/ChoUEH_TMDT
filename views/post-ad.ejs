@@ -291,6 +291,22 @@
           </div>
 
           <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+            <section class="stand" id="stand" aria-labelledby="stand-title">
+              <h2 id="stand-title" class="text-base font-bold mb-3">Người mua sẽ thấy</h2>
+              <div class="stand__card">
+                <div class="pcard__photo"><img id="pv-photo" src="data:," alt="" width="600" height="600" hidden><span class="stand__none" id="pv-none">Thêm ảnh để xem thử ở đây</span></div>
+                <div class="pcard__label">
+                  <p class="pcard__name" id="pv-title"></p>
+                  <p class="pcard__row"><span class="pcard__price" id="pv-price"></span><span class="pcard__cond" id="pv-cond"></span></p>
+                  <p class="pcard__meta"><span><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span id="pv-place"></span></span></p>
+                </div>
+              </div>
+              <ul class="checks" id="pv-checks">
+                <li data-check="photo"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Có ít nhất một ảnh thật</li>
+                <li data-check="desc"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Mô tả từ 40 ký tự</li>
+                <li data-check="place"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Đã chọn điểm hẹn và khung giờ</li>
+              </ul>
+            </section>
             <section id="image-section" class="bg-surface-container-lowest p-8 rounded-xl shadow-sm ghost-border">
               <h2 class="text-xl font-bold text-primary mb-6 flex items-center gap-2">
                 <span class="material-symbols-outlined text-primary">image</span> Hình ảnh bài đăng

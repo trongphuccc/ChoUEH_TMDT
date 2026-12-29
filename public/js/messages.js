@@ -424,9 +424,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initial load
   loadConversations();
 
+  // One-tap openers fill the box; the student still presses send.
+  const draftInput = document.getElementById('message-input');
+  document.getElementById('openers').addEventListener('click', (e) => {
+    if (e.target.tagName !== 'BUTTON') return;
+    draftInput.value = e.target.textContent;
+    draftInput.focus();
+  });
+
   // Direct chat from product detail
   if (directUserId && directProductId) {
     window.openChat(directUserId, directProductId, '', '');
+    try {
+      const draft = JSON.parse(sessionStorage.getItem('choueh:draft') || 'null');
+      sessionStorage.removeItem('choueh:draft');
+      if (draft && draft.productId === directProductId) { draftInput.value = draft.text; draftInput.focus(); }
+    } catch (e) { /* no draft */ }
     fetch(`/api/users/${directUserId}`).then((r) => r.json()).then((d) => {
       if (d.success) {
         document.getElementById('chat-name').textContent = d.user.displayName || d.user.name || 'Người dùng UEH';

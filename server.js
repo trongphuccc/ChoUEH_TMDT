@@ -27,11 +27,13 @@ app.use(cors({
 }));
 
 // Rate limiting
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200,
-  message: { success: false, message: 'Quá nhiều request, vui lòng thử lại sau 15 phút' }
-});
+// Reads are generous: an open chat alone polls every 5 s (180 per window) and a whole campus can share one
+// wifi address. Writes stay tight.
+const tooMany = { success: false, message: 'Quá nhiều request, vui lòng thử lại sau 15 phút' };
+const isRead = (req) => req.method === 'GET' || req.method === 'HEAD';
+const readLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 3000, message: tooMany, skip: (req) => !isRead(req) });
+const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 200, message: tooMany, skip: isRead });
+const apiLimiter = [readLimiter, writeLimiter];
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

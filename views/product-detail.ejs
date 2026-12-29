@@ -6,7 +6,7 @@
   <%- include('partials/head') %>
 </head>
 
-<body class="bg-background text-on-surface antialiased">
+<body class="bg-background text-on-surface antialiased" data-product="<%= productId %>">
 
   <%- include('partials/navbar') %>
 
@@ -20,10 +20,12 @@
       </nav>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div class="lg:col-span-7 space-y-4">
-          <div class="card overflow-hidden aspect-[4/3] group relative cursor-zoom-in">
-            <img id="main-image" alt="Product"
-              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="" />
+        <div class="lg:col-span-7 space-y-4 dt-col">
+          <div class="turnbox" id="turnbox">
+            <img id="main-image" alt="" width="1000" height="750" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
+            <button type="button" class="turnbox__nav turnbox__nav--prev" data-turn-by="-1" aria-label="Ảnh trước" hidden><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+            <button type="button" class="turnbox__nav turnbox__nav--next" data-turn-by="1" aria-label="Ảnh sau" hidden><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+            <span class="turnbox__count tabular" id="turn-count" hidden></span>
           </div>
           <div id="thumbnails" class="grid grid-cols-5 gap-3"></div>
 
@@ -162,7 +164,7 @@
                 </div>
         </div>
 
-        <div class="lg:col-span-5 space-y-6">
+        <div class="lg:col-span-5 space-y-6 dt-col">
           <div id="detail-shell"
             class="bg-surface-container-lowest p-8 rounded-xl shadow-sm border border-outline-variant/15">
             <div class="mb-4 flex items-center gap-3 flex-wrap">
@@ -217,10 +219,11 @@
                 <div class="space-y-3 flex-1">
                   <div>
                     <p class="text-xs font-semibold text-secondary">Điểm hẹn UEH</p>
-                    <h2 class="text-base font-bold text-on-surface">Địa điểm và khung giờ giao nhận</h2>
+                    <h2 class="text-base font-bold text-on-surface">Chọn nơi và giờ tiện cho bạn</h2>
                   </div>
-                  <div id="meeting-points-badges" class="flex flex-wrap gap-2 text-xs"></div>
-                  <div id="preferred-time-slots-badges" class="flex flex-wrap gap-2 text-xs"></div>
+                  <div id="meeting-points-badges" class="flex flex-wrap gap-2" role="group" aria-label="Nơi hẹn"></div>
+                  <div id="preferred-time-slots-badges" class="flex flex-wrap gap-2" role="group" aria-label="Khung giờ"></div>
+                  <button type="button" id="btn-meet" class="btn btn--primary w-full"><span class="material-symbols-outlined" aria-hidden="true">event_available</span><span id="btn-meet-label">Nhắn hẹn giao</span></button>
                 </div>
               </div>
             </div>
@@ -297,6 +300,11 @@
         </div>
       </div>
 
+      <section class="mt-16" data-recent hidden aria-labelledby="recent-title">
+        <h2 id="recent-title" class="section-title">Bạn vừa xem</h2>
+        <div class="recent__row" data-recent-row></div>
+      </section>
+
       <section class="mt-16">
         <h2 class="section-title">Có thể bạn cũng cần</h2>
         <div id="related-products" class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6"></div>
@@ -321,6 +329,12 @@
           class="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/60 text-sm font-medium"></div>
       </div>
     </main>
+
+    <div class="buybar" id="buybar" hidden>
+      <span class="buybar__price tabular" id="buybar-price"></span>
+      <button type="button" class="buybar__save" id="buybar-save" aria-label="Lưu tin"><span class="material-symbols-outlined" aria-hidden="true">favorite</span></button>
+      <button type="button" class="btn btn--accent" id="buybar-msg"><span class="material-symbols-outlined" aria-hidden="true">chat</span><span id="buybar-label">Nhắn tin</span></button>
+    </div>
 
     <%- include('partials/footer') %>
 

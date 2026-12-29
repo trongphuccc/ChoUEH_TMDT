@@ -31,37 +31,71 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('breadcrumb-title').textContent = product.title;
     document.title = `${product.title} - Chợ UEH`;
 
-    const mainImage = document.getElementById('main-image');
-    if (product.images && product.images.length > 0) {
-      mainImage.src = product.images[0];
-      mainImage.style.cursor = 'zoom-in';
-      mainImage.dataset.index = '0';
-      mainImage.addEventListener('click', () => openLightbox(Number(mainImage.dataset.index) || 0));
-    } else {
-      mainImage.src = 'https://placehold.co/800x600/e1eaeb/6f797a?text=No+Image';
-    }
-
+    // Gallery: each photo is a side of a block; moving on turns the block. Click opens the full-screen view.
+    const photos = product.images && product.images.length ? product.images : [window.AppUtils.placeholderImage];
+    const turnbox = document.getElementById('turnbox');
     const thumbnails = document.getElementById('thumbnails');
-    if (product.images && product.images.length > 1) {
-      // Thumbnails swap the main photo; clicking the main photo opens it full screen.
-      thumbnails.innerHTML = product.images.map((image, index) => `
+    const countLabel = document.getElementById('turn-count');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let photoAt = 0;
+    const big = (i) => window.AppUtils.sizedImage(photos[i], 1200);
+    const first = document.getElementById('main-image');
+    first.src = big(0);
+    first.alt = product.title;
+    window.showPhoto = (to, dir) => {
+      const next = (to + photos.length) % photos.length;
+      if (next === photoAt) return;
+      const turn = dir || (next > photoAt ? 1 : -1);
+      photoAt = next;
+      turnbox.querySelectorAll('img:not(#main-image)').forEach((el) => el.remove());
+      const old = document.getElementById('main-image');
+      const fresh = old.cloneNode();
+      old.removeAttribute('id');
+      fresh.src = big(next);
+      fresh.alt = `${product.title}, ảnh ${next + 1}`;
+      old.after(fresh);
+      const half = turnbox.clientWidth / 2;
+      const side = (deg) => ({ transform: `translateZ(${-half}px) rotateY(${deg}deg) translateZ(${half}px)` });
+      if (still) old.remove();
+      else {
+        const opts = { duration: 620, easing: 'cubic-bezier(.6, 0, .2, 1)' };
+        fresh.animate([side(90 * turn), side(0)], opts);
+        old.animate([side(0), side(-90 * turn)], opts).onfinish = () => old.remove();
+      }
+      countLabel.textContent = `${next + 1} / ${photos.length}`;
+      thumbnails.querySelectorAll('[data-thumb]').forEach((t) => {
+        const on = Number(t.dataset.thumb) === next;
+        t.classList.toggle('ring-2', on);
+        t.classList.toggle('ring-[#004e57]', on);
+        t.classList.toggle('hover:opacity-80', !on);
+      });
+    };
+    turnbox.addEventListener('click', (e) => {
+      const nav = e.target.closest('[data-turn-by]');
+      if (nav) window.showPhoto(photoAt + Number(nav.dataset.turnBy), Number(nav.dataset.turnBy));
+      else if (e.target.tagName === 'IMG') openLightbox(photoAt);
+    });
+    if (photos.length > 1) {
+      turnbox.querySelectorAll('[data-turn-by]').forEach((b) => { b.hidden = false; });
+      countLabel.hidden = false;
+      countLabel.textContent = `1 / ${photos.length}`;
+      let startX = null;
+      turnbox.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+      turnbox.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - startX;
+        if (Math.abs(dx) > 45) window.showPhoto(photoAt + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+      });
+      thumbnails.innerHTML = photos.map((image, index) => `
         <button type="button" data-thumb="${index}" aria-label="Xem ảnh ${index + 1}" class="aspect-square rounded-lg overflow-hidden cursor-pointer transition-opacity ${index === 0 ? 'ring-2 ring-[#004e57]' : 'hover:opacity-80'}">
           <img class="w-full h-full object-cover" src="${window.AppUtils.esc(window.AppUtils.sizedImage(image, 240))}" alt="" loading="lazy"/>
         </button>
       `).join('');
       thumbnails.addEventListener('click', (e) => {
         const thumb = e.target.closest('[data-thumb]');
-        if (!thumb) return;
-        const index = Number(thumb.dataset.thumb);
-        mainImage.src = product.images[index];
-        mainImage.dataset.index = String(index);
-        thumbnails.querySelectorAll('[data-thumb]').forEach((t) => {
-          t.classList.toggle('ring-2', t === thumb);
-          t.classList.toggle('ring-[#004e57]', t === thumb);
-          t.classList.toggle('hover:opacity-80', t !== thumb);
-        });
+        if (thumb) window.showPhoto(Number(thumb.dataset.thumb));
       });
     }
+    window.AppUtils.rememberListing?.(product._id);
 
     const productCondition = document.getElementById('product-condition');
     const listingTypeBadge = document.getElementById('listing-type-badge');
@@ -281,7 +315,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const paintFav = (saved) => {
         favBtn.setAttribute('aria-pressed', String(saved));
         document.getElementById('btn-favorite-label').textContent = saved ? 'Đã lưu' : 'Lưu tin';
-        document.getElementById('btn-favorite-icon').style.fontVariationSettings = saved ? "'FILL' 1" : "'FILL' 0";
+        [document.getElementById('btn-favorite-icon'), document.querySelector('#buybar-save span')].forEach((el) => { el.style.fontVariationSettings = saved ? "'FILL' 1" : "'FILL' 0"; });
       };
       if (window.AppUtils.getUser()) {
         fetch('/api/users/me/favorites').then((r) => r.json()).then((d) => {
@@ -352,18 +386,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     const preferredTimeSlots = Array.isArray(product.preferredTimeSlots) ? product.preferredTimeSlots : [];
 
     if (meetingPoints.length > 0 || preferredTimeSlots.length > 0) {
-      renderBadgeGroup(
-        meetingPointsBadges,
-        meetingPoints,
-        'px-3 py-1 rounded-full bg-white text-secondary border border-secondary/15 font-semibold',
-        ''
-      );
-      renderBadgeGroup(
-        preferredTimeSlotsBadges,
-        preferredTimeSlots,
-        'px-3 py-1 rounded-full bg-white text-secondary border border-secondary/15 font-semibold',
-        ''
-      );
+      const picker = (box, values) => {
+        box.replaceChildren(...values.map((value, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pick';
+          b.textContent = value;
+          b.setAttribute('aria-pressed', String(i === 0));
+          b.addEventListener('click', () => [...box.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b))));
+          return b;
+        }));
+      };
+      picker(meetingPointsBadges, meetingPoints);
+      picker(preferredTimeSlotsBadges, preferredTimeSlots);
+      const picked = (box) => box.querySelector('[aria-pressed="true"]')?.textContent.split(' - ')[0];
+      const meetBtn = document.getElementById('btn-meet');
+      meetBtn.hidden = product.transactionStatus === 'sold';
+      meetBtn.addEventListener('click', () => {
+        const place = picked(meetingPointsBadges);
+        const slot = picked(preferredTimeSlotsBadges);
+        const when = [slot && slot.charAt(0).toLowerCase() + slot.slice(1), place && `ở ${place}`].filter(Boolean).join(' ');
+        contactSeller(isWanted
+          ? `Chào bạn, mình có "${product.title}". Mình giao ${when} được không?`
+          : `Chào bạn, "${product.title}" còn không? Mình muốn qua lấy ${when}, bạn tiện không?`);
+      });
       meetingContextCard.classList.remove('hidden');
     }
 
@@ -391,25 +437,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       `;
     }
 
-    document.getElementById('btn-message').addEventListener('click', () => {
+    // Opens the chat with this listing's owner; a draft waits in the message box for the student to send or edit.
+    function contactSeller(draft) {
       const user = window.AppUtils.getUser();
-      if (!user) {
-        window.location.href = '/login';
-        return;
-      }
-
+      if (!user) { window.location.href = '/login'; return; }
       if (product.sellerId && product.sellerId === user._id) {
         window.AppUtils.showToast(isWanted ? 'Đây là bài đăng cần của bạn' : 'Đây là sản phẩm của bạn', 'info');
         return;
       }
-
-      if (!product.sellerId) {
-        window.AppUtils.showToast('Không tìm thấy người đăng bài', 'error');
-        return;
-      }
-
+      if (!product.sellerId) { window.AppUtils.showToast('Không tìm thấy người đăng bài', 'error'); return; }
+      if (draft) sessionStorage.setItem('choueh:draft', JSON.stringify({ productId: product._id, text: draft }));
       window.location.href = `/messages?userId=${product.sellerId}&productId=${product._id}`;
-    });
+    }
+    document.getElementById('btn-message').addEventListener('click', () => contactSeller());
+
+    // Phones: price and message button stay in reach at the bottom of the screen.
+    const buybar = document.getElementById('buybar');
+    if (product.transactionStatus !== 'sold') {
+      buybar.hidden = false;
+      document.getElementById('buybar-price').textContent = productPrice.textContent;
+      document.getElementById('buybar-label').textContent = buttonLabel.textContent;
+      document.getElementById('buybar-msg').addEventListener('click', () => contactSeller());
+      document.getElementById('buybar-save').addEventListener('click', () => favBtn.click());
+    }
 
     // Rating section logic
     const ratingSection = document.getElementById('rating-section');

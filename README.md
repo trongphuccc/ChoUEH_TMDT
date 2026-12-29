@@ -173,7 +173,7 @@ ChoUEH_TMDT/
 ├── docs/screenshots/    # Ảnh dùng trong README
 ├── test/                # node:test
 ├── seed.js              # Dữ liệu demo cho database trên máy (XOÁ dữ liệu cũ, từ chối database từ xa)
-├── seed-samples.js      # Thêm / gỡ 31 tin mẫu (ảnh lên Cloudinary), không đụng dữ liệu thật
+├── seed-samples.js      # Thêm / đổi ảnh / gỡ 31 tin mẫu (ảnh lên Cloudinary), không đụng dữ liệu thật
 ├── secure-accounts.js   # Rà và khoá tài khoản: một admin duy nhất, khoá mật khẩu yếu, xoá tài khoản xấu
 ├── fix-sold-status.js   # Ẩn các tin đã bán / đã cọc nhưng vẫn đang hiện
 ├── patch-products.js    # Bổ sung ngữ cảnh UEH cho tin cũ

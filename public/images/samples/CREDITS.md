@@ -5,13 +5,13 @@
 | Tệp | Tác giả | Giấy phép | Nguồn |
 |---|---|---|---|
 | `textbook-stack.jpg` | Inayaysad | CC BY-SA 4.0 | [College Textbooks.jpg](https://commons.wikimedia.org/wiki/File:College_Textbooks.jpg) |
-| `textbook-pile.jpg` | Tiffany Bailey from New Orleans, USA | CC BY 2.0 | [Abandoned Art School 24 (6342359807).jpg](https://commons.wikimedia.org/wiki/File:Abandoned_Art_School_24_(6342359807).jpg) |
-| `books-shelf.jpg` | Algeyav | CC BY-SA 4.0 | [Books on the shelf Книги на полке.jpg](https://commons.wikimedia.org/wiki/File:Books_on_the_shelf_%D0%9A%D0%BD%D0%B8%D0%B3%D0%B8_%D0%BD%D0%B0_%D0%BF%D0%BE%D0%BB%D0%BA%D0%B5.jpg) |
+| `books-tower.jpg` | Alexander Grey | CC0 | [Stack of multicolored books on a table.jpg](https://commons.wikimedia.org/wiki/File:Stack_of_multicolored_books_on_a_table.jpg) (đã cắt) |
+| `books-finance.jpg` | John Liu from Los Angeles, USA | CC BY 2.0 | [Books (74-365) (5530819321).jpg](https://commons.wikimedia.org/wiki/File:Books_(74-365)_(5530819321).jpg) |
 | `casio-580.jpg` | David Wheatley | CC0 | [Casio fx-991EX Scientific Calculator.jpg](https://commons.wikimedia.org/wiki/File:Casio_fx-991EX_Scientific_Calculator.jpg) |
 | `casio-570es.jpg` | DerComputerChecker | CC BY-SA 3.0 | [CASIO fx-991DE PLUS.jpg](https://commons.wikimedia.org/wiki/File:CASIO_fx-991DE_PLUS.jpg) |
 | `thinkpad.jpg` | NickW1129 | CC0 | [Lenovo ThinkPad T470.jpg](https://commons.wikimedia.org/wiki/File:Lenovo_ThinkPad_T470.jpg) |
 | `dell-latitude.jpg` | PolarisLakewell | CC BY-SA 4.0 | [Dell Latitude E6540.jpg](https://commons.wikimedia.org/wiki/File:Dell_Latitude_E6540.jpg) |
-| `macbook-air.jpg` | Tim Malabuyo from Santa Cruz | CC BY 2.0 | [MacBook Air black.jpg](https://commons.wikimedia.org/wiki/File:MacBook_Air_black.jpg) |
+| `macbook-desk.jpg` | Free-Photos / Pixabay | CC0 | [Home-office-336377.jpg](https://commons.wikimedia.org/wiki/File:Home-office-336377.jpg) (đã cắt) |
 | `headphones-sony.jpg` | Wutthichai Charoenburi from Bangkok | CC BY 2.0 | [Sony Headphones (40476165073).jpg](https://commons.wikimedia.org/wiki/File:Sony_Headphones_(40476165073).jpg) |
 | `earphones-sport.jpg` | Jacek Halicki | CC BY-SA 4.0 | [2023 Słuchawki Sony WI-XB400 (1).jpg](https://commons.wikimedia.org/wiki/File:2023_S%C5%82uchawki_Sony_WI-XB400_(1).jpg) |
 | `keyboard-retro.jpg` | Anirban Saha | CC BY-SA 4.0 | [Beautiful Mechanical Keyboard.jpg](https://commons.wikimedia.org/wiki/File:Beautiful_Mechanical_Keyboard.jpg) |
@@ -28,4 +28,4 @@
 | `bike-helmet.jpg` | Afifa Afrin | CC BY-SA 4.0 | [Bicycle white helmet from bikemate.jpg](https://commons.wikimedia.org/wiki/File:Bicycle_white_helmet_from_bikemate.jpg) |
 | `sneakers.jpg` | Mizael Contreras | CC BY-SA 4.0 | [Converse Jack Purcell sneakers on white canvas.jpg](https://commons.wikimedia.org/wiki/File:Converse_Jack_Purcell_sneakers_on_white_canvas.jpg) |
 | `polo-shirt.jpg` | Quercus acuta | CC BY-SA 4.0 | [Vintage 90's Lacoste Polo Shirt.jpg](https://commons.wikimedia.org/wiki/File:Vintage_90%27s_Lacoste_Polo_Shirt.jpg) |
-| `backpack.jpg` | Wide Awake! | CC BY 4.0 | [Laptop backpacks from Mr. DIY at Ayala Center Cebu (2025-02-24).jpg](https://commons.wikimedia.org/wiki/File:Laptop_backpacks_from_Mr._DIY_at_Ayala_Center_Cebu_(2025-02-24).jpg) |
+| `backpack-grey.jpg` | Wide Awake! | CC BY 4.0 | [Laptop backpacks from Mr. DIY at Ayala Center Cebu (2025-02-24).jpg](https://commons.wikimedia.org/wiki/File:Laptop_backpacks_from_Mr._DIY_at_Ayala_Center_Cebu_(2025-02-24).jpg) (đã cắt) |
